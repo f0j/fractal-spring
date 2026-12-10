@@ -21,11 +21,8 @@ public abstract class AbstractFractalWorker {
 
         final double factor = range * zoom;
 
-        final double re = origRe == 0 ? origRe :
-                origRe + (factor * (xpx / width));
-
-        final double im = origIm == 0 ? origIm :
-                origIm + (factor * (ypx / height));
+        final double re = origRe + (factor * (xpx / width));
+        final double im = origIm + (factor * (ypx / height));
 
         return new DoubleComplex(re, im);
     }

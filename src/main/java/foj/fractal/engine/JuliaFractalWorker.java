@@ -70,11 +70,11 @@ public class JuliaFractalWorker extends AbstractFractalWorker {
             abs = DoubleComplex.absolute(z);
         }
 
-        final ColorScheme colorScheme = ColorScheme.LESS_32_BLUE_64_MIN;
+        final ColorScheme colorScheme = ColorScheme.LESS_32_GREEN_64_MIN;
         final int red = colorScheme.red(it / MAX_ITERATIONS_DBL);
         final int green = colorScheme.green(it / MAX_ITERATIONS_DBL);
         final int blue = colorScheme.blue(it / MAX_ITERATIONS_DBL);
-        final String encoded = encodePixel(xpx, ypx, red, blue, green);
+        final String encoded = encodePixel(xpx, ypx, red, green, blue);
 
 //        {
 //            final StringBuilder sb = new StringBuilder();

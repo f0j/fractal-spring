@@ -84,7 +84,7 @@ function generate(state) {
                 const red = parseInt(pixels[i + 2]);
                 const green = parseInt(pixels[i + 3]);
                 const blue = parseInt(pixels[i + 4]);
-                const colour = '#' + red.toString(16) + green.toString(16) + blue.toString(16);
+                const colour = '#' + toHex(red) + toHex(green) + toHex(blue);
 
                 // if (ypx === 0) {
                 //     console.info(i + '=' + xpx + '/' + ypx + '/' + colour);
@@ -102,6 +102,11 @@ function generate(state) {
         _progress += count;
         setProgress();
     }
+}
+
+// Two hex digits per channel, so channels below 16 still form a valid colour.
+function toHex(channel) {
+    return channel.toString(16).padStart(2, '0');
 }
 
 function stopStream() {

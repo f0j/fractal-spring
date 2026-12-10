@@ -47,10 +47,3 @@ The client closes the socket once it has received `width * height` pixels.
 ### Adding a fractal
 
 Each fractal is a parallel set of near-identical classes; the duplication is the existing pattern. Add a `*Context`, `*Master` and `*Worker` in `engine/` and a `*Handler` in `handler/`, then register the handler in `WebConfig`, add a route in `WebController`, add a template, and link it from `index.html`. The classes mostly differ in the iteration formula in the worker and the origin/constant in the context. `RandomPixel*` is a simpler demo that does not use the abstract base classes.
-
-### Gotchas
-
-- `main.js` builds colours with `toString(16)` and no zero padding, so any channel below 16 yields an invalid colour. `SIMPLE_MONOCHROME` and `SIMPLE_HALF_LIGHTER_MONOCHROME` can produce such values; the schemes in use keep every channel at 16 or above.
-- The fractal workers call `encodePixel(xpx, ypx, red, blue, green)`, with blue and green swapped relative to its signature. The rendered palettes depend on this.
-- `translateDouble` returns 0 for a whole axis when that axis's origin is exactly 0, so a viewport starting at 0 on either axis renders incorrectly.
-- `AbstractFractalContext` uses `MandelbrotFractalWorker.translateDouble` for every fractal; it is just the static method inherited from `AbstractFractalWorker`.

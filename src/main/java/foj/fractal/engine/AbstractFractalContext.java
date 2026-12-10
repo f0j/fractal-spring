@@ -30,7 +30,7 @@ public abstract class AbstractFractalContext {
         this.prevIm = origIm;
         this.zoom = zoom;
 
-        final DoubleComplex orig = MandelbrotFractalWorker.translateDouble(
+        final DoubleComplex orig = AbstractFractalWorker.translateDouble(
                 shiftX,
                 shiftY,
                 this.width,
@@ -56,7 +56,7 @@ public abstract class AbstractFractalContext {
         this.prevRe = origRe;
         this.prevIm = origIm;
 
-        final DoubleComplex orig = MandelbrotFractalWorker.translateDouble(
+        final DoubleComplex orig = AbstractFractalWorker.translateDouble(
                 this.width / ZOOM,
                 this.height / ZOOM,
                 this.width,
@@ -82,7 +82,7 @@ public abstract class AbstractFractalContext {
         this.prevRe = origRe;
         this.prevIm = origIm;
 
-        final DoubleComplex orig = MandelbrotFractalWorker.translateDouble(
+        final DoubleComplex orig = AbstractFractalWorker.translateDouble(
                 this.width / -RANGE,
                 this.height / -RANGE,
                 this.width,

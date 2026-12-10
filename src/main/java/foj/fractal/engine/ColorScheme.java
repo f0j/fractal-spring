@@ -15,8 +15,8 @@ public class ColorScheme {
     public final static ColorScheme SIMPLE_MONOCHROME =  new ColorScheme(0);
     public final static ColorScheme SIMPLE_HALF_LIGHTER_MONOCHROME =  new ColorScheme(1);
     public final static ColorScheme MIDDLE_64_MONOCHROME = new ColorScheme(2);
-    public final static ColorScheme LESS_32_BLUE_64_MIN = new ColorScheme(3);
-    public final static ColorScheme LESS48RED_LESS16BLUE_64MIN_248MAX = new ColorScheme(4);
+    public final static ColorScheme LESS_32_GREEN_64_MIN = new ColorScheme(3);
+    public final static ColorScheme LESS48RED_LESS16GREEN_64MIN_248MAX = new ColorScheme(4);
 
     private final int[] red = new int[MAX_COLOR + 1];
     private final int[] green = new int[MAX_COLOR + 1];
@@ -123,20 +123,20 @@ public class ColorScheme {
             case 3: {
                 final int min = 64;
                 final int max = MAX_COLOR;
-                final int lessBlue = 32;
+                final int lessGreen = 32;
                 for (int i = 0; i < red.length; i++) {
                     if (i <= min) {
                         red[i] = min;
-                        green[i] = min;
-                        blue[i] = min - lessBlue;
+                        green[i] = min - lessGreen;
+                        blue[i] = min;
                     } else if (i >= max) {
                         red[i] = max;
-                        green[i] = max;
-                        blue[i] = max - lessBlue;
+                        green[i] = max - lessGreen;
+                        blue[i] = max;
                     } else {
                         red[i] = i;
-                        green[i] = i;
-                        blue[i] = i - lessBlue;
+                        green[i] = i - lessGreen;
+                        blue[i] = i;
                     }
                 }
             } break;
@@ -144,20 +144,20 @@ public class ColorScheme {
                 final int min = 64;
                 final int max = MAX_COLOR - 8;
                 final int lessRed = 48;
-                final int lessBlue = 16;
+                final int lessGreen = 16;
                 for (int i = 0; i < red.length; i++) {
                     if (i <= min) {
                         red[i] = min - lessRed;
-                        green[i] = min;
-                        blue[i] = min - lessBlue;
+                        green[i] = min - lessGreen;
+                        blue[i] = min;
                     } else if (i >= max) {
                         red[i] = max - lessRed;
-                        green[i] = max;
-                        blue[i] = max - lessBlue;
+                        green[i] = max - lessGreen;
+                        blue[i] = max;
                     } else {
                         red[i] = i - lessRed;
-                        green[i] = i;
-                        blue[i] = i - lessBlue;
+                        green[i] = i - lessGreen;
+                        blue[i] = i;
                     }
                 }
             } break;
