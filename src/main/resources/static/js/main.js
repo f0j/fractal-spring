@@ -10,6 +10,12 @@ const _move = document.getElementById("move");
 const _zoomIn = document.getElementById("zoom-in");
 const _zoomOut = document.getElementById("zoom-out");
 const _download = document.getElementById("download");
+const _exportWidth = document.getElementById("export-width");
+const _exportHeight = document.getElementById("export-height");
+const _exportButton = document.getElementById("export");
+const _exportProgress = document.getElementById("export-progress");
+const _exportStatus = document.getElementById("export-status");
+const _title = document.title;
 const _origCursor = _scene && _scene.style.cursor;
 let _subscribed = false;
 let _stream = false;
@@ -20,6 +26,7 @@ let _maxRe = null;
 let _maxIm = null;
 let _zoomed = null;
 let _viewId = null;
+let _exportJob = null;
 
 function generate(state) {
     if (_subscribed) {
@@ -199,6 +206,11 @@ function setNavigation() {
         }
     }
 
+    // One export at a time: the job keeps its own socket and buffer.
+    if (_exportButton) {
+        _exportButton.disabled = disabled || _exportJob !== null;
+    }
+
     toggleMoveCursor();
 }
 
@@ -263,18 +275,198 @@ function setDownload(enabled) {
     }
 }
 
+// "mandelbrot" from "ws://localhost:8080/mandelbrot-ws"
+function fractalName() {
+    return _url.substring(_url.lastIndexOf("/") + 1).replace(/-ws$/, "");
+}
+
+function saveBlob(blob, filename) {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(link.href);
+}
+
 // PNG is lossless, and each pixel was painted as an exact 1x1 rect, so the file matches the server's output.
 function download() {
-    // e.g. "ws://localhost:8080/mandelbrot-ws" -> "mandelbrot"
-    const name = _url.substring(_url.lastIndexOf("/") + 1).replace(/-ws$/, "");
+    const name = fractalName();
     // The id matches a server log entry holding the coordinates and zoom. Pages without coordinates have no id.
     const filename = _viewId ? name + "-" + _viewId + ".png" : name + ".png";
 
-    _scene.toBlob(function(blob) {
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = filename;
-        link.click();
-        URL.revokeObjectURL(link.href);
-    }, "image/png");
+    _scene.toBlob(function(blob) { saveBlob(blob, filename); }, "image/png");
 }
+
+// Export: renders the current view at a chosen size, off screen, on its own socket, then saves it as a PNG.
+// Large sizes take minutes, so it reports progress in the menu and the tab title until the file is saved.
+
+if (_exportWidth && !_exportWidth.value) {
+    _exportWidth.value = _scene.width;
+}
+
+if (_exportHeight && !_exportHeight.value) {
+    _exportHeight.value = _scene.height;
+}
+
+function readSize(input) {
+    const value = Number(input.value);
+    const max = Number(input.max);
+    return Number.isInteger(value) && value >= 1 && (!max || value <= max) ? value : null;
+}
+
+function exportImage() {
+    const width = readSize(_exportWidth);
+    const height = readSize(_exportHeight);
+    if (width === null || height === null) {
+        setExportStatus("size must be whole numbers from 1 to " + _exportWidth.max + " x " + _exportHeight.max);
+        return;
+    }
+
+    // Coordinates are captured now, so moving or zooming on screen does not change the export.
+    const job = {
+        width: width,
+        height: height,
+        total: width * height,
+        received: 0,
+        image: new ImageData(width, height),
+        viewId: null,
+        started: Date.now(),
+        firstPixel: null,
+        done: false,
+        timer: null,
+        socket: new WebSocket(_url)
+    };
+    const request = width + DELIM + height + DELIM + "view" + DELIM + _minRe + DELIM + _minIm + DELIM + _zoomed;
+
+    _exportJob = job;
+    setNavigation();
+    _exportProgress.hidden = false;
+    _exportProgress.removeAttribute("value"); // indeterminate until the first pixels arrive
+    job.timer = setInterval(showExportProgress, 500);
+    showExportProgress();
+
+    job.socket.onopen = function() {
+        job.socket.send(request);
+    }
+
+    job.socket.onmessage = function(msg) {
+        if (msg.data[0] === DELIM) {
+            const fields = msg.data.split(DELIM);
+            if (fields[1] === "state") {
+                job.viewId = fields[7];
+            } else if (fields[1] === "too-large") {
+                endExport("too large: the maximum is " + fields[2] + " x " + fields[3]);
+            } else if (fields[1] !== "closed") {
+                endExport("failed: " + fields[1]);
+            }
+            return;
+        }
+
+        if (job.firstPixel === null) {
+            job.firstPixel = Date.now();
+        }
+
+        // FORMAT: xpx,ypx,r10,g10,b10,[every 5]...
+        const pixels = msg.data.split(DELIM);
+        const data = job.image.data;
+        let count = 0;
+        for (let i = 0; i + 4 < pixels.length; i = i + 5) {
+            const offset = (parseInt(pixels[i + 1]) * width + parseInt(pixels[i])) * 4;
+            data[offset] = parseInt(pixels[i + 2]);
+            data[offset + 1] = parseInt(pixels[i + 3]);
+            data[offset + 2] = parseInt(pixels[i + 4]);
+            data[offset + 3] = 255;
+            count++;
+        }
+
+        job.received += count;
+        if (job.received >= job.total) {
+            job.done = true;
+            job.socket.close();
+            saveExport(job);
+        }
+    }
+
+    job.socket.onclose = function() {
+        if (!job.done) {
+            endExport("failed: connection closed at " + percent(job) + "%");
+        }
+    }
+}
+
+async function saveExport(job) {
+    clearInterval(job.timer);
+    _exportProgress.removeAttribute("value");
+    setExportStatus("encoding PNG ...");
+    document.title = "encoding - " + _title;
+
+    try {
+        const canvas = new OffscreenCanvas(job.width, job.height);
+        canvas.getContext("2d").putImageData(job.image, 0, 0);
+        const blob = await canvas.convertToBlob({ type: "image/png" });
+        const filename = fractalName() + "-" + job.viewId + "-" + job.width + "x" + job.height + ".png";
+        saveBlob(blob, filename);
+        endExport("saved " + filename + " in " + formatSeconds((Date.now() - job.started) / 1000));
+    } catch (e) {
+        console.log("saveExport", e);
+        endExport("failed: " + e.message);
+    }
+}
+
+function endExport(status) {
+    const job = _exportJob;
+    if (!job) {
+        return;
+    }
+
+    job.done = true;
+    clearInterval(job.timer);
+    if (job.socket.readyState === WebSocket.CONNECTING || job.socket.readyState === WebSocket.OPEN) {
+        job.socket.close();
+    }
+
+    _exportJob = null;
+    _exportProgress.hidden = true;
+    document.title = _title;
+    setExportStatus(status);
+    setNavigation();
+}
+
+function showExportProgress() {
+    const job = _exportJob;
+    if (!job || job.done) {
+        return;
+    }
+
+    const elapsed = (Date.now() - job.started) / 1000;
+    if (job.received === 0) {
+        setExportStatus("computing " + job.width + " x " + job.height + " ... " + formatSeconds(elapsed));
+        document.title = "computing - " + _title;
+        return;
+    }
+
+    // Remaining time from the average rate since the first pixel. Columns through the set cost more, so it wobbles.
+    const rate = job.received / Math.max((Date.now() - job.firstPixel) / 1000, 0.001);
+    const remaining = (job.total - job.received) / rate;
+    _exportProgress.value = job.received / job.total;
+    setExportStatus(percent(job) + "% (" + job.received.toLocaleString() + " / " + job.total.toLocaleString() + " px), " +
+        formatSeconds(elapsed) + " elapsed, about " + formatSeconds(remaining) + " left");
+    document.title = percent(job) + "% - " + _title;
+}
+
+function percent(job) {
+    return Math.floor(100 * job.received / job.total);
+}
+
+function formatSeconds(seconds) {
+    const whole = Math.round(seconds);
+    const minutes = Math.floor(whole / 60);
+    return minutes > 0 ? minutes + "m " + (whole % 60) + "s" : whole + "s";
+}
+
+function setExportStatus(status) {
+    if (_exportStatus) {
+        _exportStatus.innerText = status;
+    }
+}
+

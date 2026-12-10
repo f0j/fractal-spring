@@ -45,9 +45,17 @@ div#menu td {
     white-space: nowrap;
 }
 
+div#footer td.download-at-size {
+    background-color: #DDEEEE;
+}
+
 /* Browsers grey out disabled buttons but not the label of a disabled checkbox */
 div#menu label:has(input:disabled) {
     color: GrayText;
+}
+
+div#menu input[type=number] {
+    width: 5em;
 }
 
 div#menu-home tr.menu-home-spacer {

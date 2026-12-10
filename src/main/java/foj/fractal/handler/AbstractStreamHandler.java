@@ -9,6 +9,9 @@ import org.springframework.web.reactive.socket.WebSocketSession;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
+import static foj.fractal.engine.Statics.FIELD_DELIM;
+import static foj.fractal.engine.Statics.MAX_HEIGHT;
+import static foj.fractal.engine.Statics.MAX_WIDTH;
 import static foj.fractal.engine.Statics.encodeMessage;
 
 @SuppressWarnings({
@@ -83,6 +86,45 @@ public abstract class AbstractStreamHandler implements WebSocketHandler {
             return sent;
         }
 
+        final String sizeError = checkSize(payload.split(FIELD_DELIM));
+        if (sizeError != null) {
+            final String sent = encodeMessage(sizeError);
+            {
+                final StringBuilder sb = new StringBuilder();
+                sb.append("    sent=").append(sent);
+                LOG.info(sb.toString());
+            }
+            return sent;
+        }
+
+        return null;
+    }
+
+    /**
+     * @return the error to send back when the requested width and height are not usable, otherwise null
+     */
+    private String checkSize(final String[] split) {
+        if (split.length < 2) {
+            return "wrong-input";
+        }
+
+        final int width;
+        final int height;
+        try {
+            width = getWidth(split);
+            height = getHeight(split);
+        } catch (final NumberFormatException e) {
+            return "wrong-input";
+        }
+
+        if (width <= 0 || height <= 0) {
+            return "bad-size";
+        }
+
+        if (width > MAX_WIDTH || height > MAX_HEIGHT) {
+            return "too-large" + FIELD_DELIM + MAX_WIDTH + FIELD_DELIM + MAX_HEIGHT;
+        }
+
         return null;
     }
 
@@ -116,6 +158,23 @@ public abstract class AbstractStreamHandler implements WebSocketHandler {
                     final double im =  Double.parseDouble(split[i + 4]);
                     final double zoom = Double.parseDouble(split[i + 5]);
                     context.addMoveParams(shiftX, shiftY, re, im, zoom);
+                }
+            }
+        }
+    }
+
+    protected void checkViewParams(
+            final String payload,
+            final String[] split,
+            final AbstractFractalContext context) {
+
+        if (payload.contains(",view,")) {
+            for (int i = 0; i < split.length - 1; i++) {
+                if (split[i].equals("view")) {
+                    final double re = Double.parseDouble(split[i + 1]);
+                    final double im =  Double.parseDouble(split[i + 2]);
+                    final double zoom = Double.parseDouble(split[i + 3]);
+                    context.addView(re, im, zoom);
                 }
             }
         }

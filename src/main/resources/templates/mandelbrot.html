@@ -28,6 +28,15 @@
         <tr>
             <td><span>Progress:&nbsp;</span><span id="progress"></span></td>
             <td><button id="download" onclick="download()" disabled>download</button></td>
+            <td>&nbsp;</td>
+            <td  class="download-at-size" title="Same region as on screen. A shape different from the canvas stretches the image.">
+                <label>width(px):<input type="number" id="export-width" min="1" th:max="${maxWidth}" step="1" /></label>
+                &nbsp;<label>height(px):<input type="number" id="export-height" min="1" th:max="${maxHeight}" step="1" /></label>
+                &nbsp;<button id="export" onclick="exportImage()" disabled>download at size</button>
+            </td>
+            <td class="download-at-size"><progress id="export-progress" hidden></progress>&nbsp;<span id="export-status">...</span></td>
+            <td class="download-at-size">&nbsp;</td>
+            <td>&nbsp;</td>
             <td><span>Zoom:&nbsp;</span><span id="zoomed"></span></td>
             <td><span>Origin:&nbsp;</span><span id="orig"></span></td>
         </tr>

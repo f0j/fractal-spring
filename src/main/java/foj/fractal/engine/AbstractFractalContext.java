@@ -44,6 +44,23 @@ public abstract class AbstractFractalContext {
         this.origIm = orig.im;
     }
 
+    /**
+     * Renders exactly the given origin and zoom, at whatever width and height this context has.
+     */
+    public void addView(
+            final double origRe,
+            final double origIm,
+            final double zoom) {
+
+        this.hasMove = true;
+        this.hasZoom = true;
+        this.prevRe = origRe;
+        this.prevIm = origIm;
+        this.origRe = origRe;
+        this.origIm = origIm;
+        this.zoom = zoom;
+    }
+
     public void addZoomIn(
             final double origRe,
             final double origIm,

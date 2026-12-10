@@ -51,6 +51,7 @@ public class MandelbrotFractalHandler extends AbstractStreamHandler {
             checkMoveParams(payload, split, context);
             checkZoomInParams(payload, split, context);
             checkZoomOutParams(payload, split, context);
+            checkViewParams(payload, split, context);
 
             log.info(context.describe());
 

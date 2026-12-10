@@ -35,12 +35,16 @@ Request flow for one image:
 
 The server keeps no view state. The client stores the origin and zoom from the last `state` message and sends them back for the next move or zoom. Closing the socket does not cancel queued work.
 
+`AbstractStreamHandler` rejects any request whose width or height is not positive or exceeds `Statics.MAX_WIDTH` / `Statics.MAX_HEIGHT` (7680 x 4320). `WebController` passes the same limits to the templates as the `max` of the export size inputs.
+
+The "download at size" export in `main.js` renders the current view at any size up to that limit. It uses its own WebSocket and an off-screen `ImageData`, so the on-screen canvas and controls are unaffected. It shows progress in the menu and the tab title, then saves `<name>-<viewId>-<width>x<height>.png`. `viewId` is a short SHA-256 of the view's coordinates, logged by `AbstractStreamHandler` next to them.
+
 ### WebSocket protocol
 
 Comma-delimited text, encoded and parsed by hand on both sides (`Statics`, `AbstractStreamHandler`, `AbstractFractalMaster.getEncodedState`, `main.js`), so change them together.
 
-- Client to server: `width,height,` followed by nothing, `move,shiftX,shiftY,re,im,zoom`, `two-zoom-in,re,im,zoom` or `two-zoom-out,re,im,zoom`. Also `,close` and `,ping`.
-- Server to client: a leading comma marks a control message (`,state,minRe,minIm,maxRe,maxIm,zoom,viewId,`, `,error`, ...). Anything else is pixel data, as repeating `x,y,r,g,b,` groups.
+- Client to server: `width,height,` followed by nothing, `move,shiftX,shiftY,re,im,zoom`, `two-zoom-in,re,im,zoom`, `two-zoom-out,re,im,zoom` or `view,re,im,zoom` (the given view at the requested size, used by the export). Also `,close` and `,ping`.
+- Server to client: a leading comma marks a control message (`,state,minRe,minIm,maxRe,maxIm,zoom,viewId,`, `,too-large,maxWidth,maxHeight`, `,bad-size`, `,error`, ...). Anything else is pixel data, as repeating `x,y,r,g,b,` groups.
 
 The client closes the socket once it has received `width * height` pixels.
 

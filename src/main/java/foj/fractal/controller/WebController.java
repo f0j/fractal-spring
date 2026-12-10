@@ -9,6 +9,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static foj.fractal.engine.Statics.MAX_HEIGHT;
+import static foj.fractal.engine.Statics.MAX_WIDTH;
+
 @SuppressWarnings({
         "CommentedOutCode",
         "FieldCanBeLocal",
@@ -44,6 +47,14 @@ public class WebController {
         } catch (final Exception e) {
             LOG.warn(e.getMessage());
         }
+    }
+
+    /**
+     * Largest image the server accepts, shown as the limits of the export size inputs.
+     */
+    private void addSizeLimits(final Model model) {
+        model.addAttribute("maxWidth", MAX_WIDTH);
+        model.addAttribute("maxHeight", MAX_HEIGHT);
     }
 
     /**
@@ -90,24 +101,28 @@ public class WebController {
     @GetMapping("/mandelbrot")
     public String mandelbrot(final Model model) {
         addInline(model);
+        addSizeLimits(model);
         return "mandelbrot";
     }
 
     @GetMapping("/squared-divided")
     public String squaredDivided(final Model model) {
         addInline(model);
+        addSizeLimits(model);
         return "squared-divided";
     }
 
     @GetMapping("/multiplied-exponent")
     public String multipliedExponent(final Model model) {
         addInline(model);
+        addSizeLimits(model);
         return "multiplied-exponent";
     }
 
     @GetMapping("/julia")
     public String julia(final Model model) {
         addInline(model);
+        addSizeLimits(model);
         return "julia";
     }
 }

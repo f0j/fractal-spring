@@ -17,6 +17,8 @@ public class Statics {
     public final static int THREAD_COUNT = Math.max(Runtime.getRuntime().availableProcessors() - 2, 1);
     public final static String FIELD_DELIM = ",";
     public final static String STATE_NAME = "state";
+    public final static int MAX_WIDTH = 7680;
+    public final static int MAX_HEIGHT = 4320;
 
     public static String encodePixel(
             final int xpx,
