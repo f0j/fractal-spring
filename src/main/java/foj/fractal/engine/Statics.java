@@ -1,6 +1,11 @@
 package foj.fractal.engine;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.text.NumberFormat;
+import java.util.Arrays;
+import java.util.HexFormat;
 
 @SuppressWarnings({
         "CommentedOutCode",
@@ -27,6 +32,19 @@ public class Statics {
                 blue + FIELD_DELIM;
 
         return ret;
+    }
+
+    /**
+     * First 8 bytes of the SHA-256 of the text, as 16 lowercase hex characters.
+     */
+    public static String shortSha256(final String text) {
+        try {
+            final byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(text.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(Arrays.copyOf(digest, 8));
+        } catch (final NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is required by every JVM", e);
+        }
     }
 
     public static String encodeMessage(final String message) {

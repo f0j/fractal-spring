@@ -40,7 +40,7 @@ The server keeps no view state. The client stores the origin and zoom from the l
 Comma-delimited text, encoded and parsed by hand on both sides (`Statics`, `AbstractStreamHandler`, `AbstractFractalMaster.getEncodedState`, `main.js`), so change them together.
 
 - Client to server: `width,height,` followed by nothing, `move,shiftX,shiftY,re,im,zoom`, `two-zoom-in,re,im,zoom` or `two-zoom-out,re,im,zoom`. Also `,close` and `,ping`.
-- Server to client: a leading comma marks a control message (`,state,minRe,minIm,maxRe,maxIm,zoom,`, `,error`, ...). Anything else is pixel data, as repeating `x,y,r,g,b,` groups.
+- Server to client: a leading comma marks a control message (`,state,minRe,minIm,maxRe,maxIm,zoom,viewId,`, `,error`, ...). Anything else is pixel data, as repeating `x,y,r,g,b,` groups.
 
 The client closes the socket once it has received `width * height` pixels.
 

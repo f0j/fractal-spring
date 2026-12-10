@@ -6,6 +6,7 @@ import java.util.concurrent.ExecutorService;
 
 import static foj.fractal.engine.Statics.FIELD_DELIM;
 import static foj.fractal.engine.Statics.STATE_NAME;
+import static foj.fractal.engine.Statics.shortSha256;
 
 public abstract class AbstractFractalMaster {
 
@@ -45,6 +46,23 @@ public abstract class AbstractFractalMaster {
         }
     }
 
+    /**
+     * The viewport this master renders, as logged next to {@link #getViewId()}.
+     */
+    public String describeView() {
+        final AbstractFractalContext context = getContext();
+        return "minRe=" + context.origRe +
+                ", minIm=" + context.origIm +
+                ", zoom=" + context.zoom + "x";
+    }
+
+    /**
+     * Short hash of {@link #describeView()}; names the downloaded image and keys the server log entry.
+     */
+    public String getViewId() {
+        return shortSha256(describeView());
+    }
+
     public String getEncodedState() {
         final AbstractFractalContext context = getContext();
 
@@ -63,6 +81,7 @@ public abstract class AbstractFractalMaster {
                 context.origIm + FIELD_DELIM +
                 max.re + FIELD_DELIM +
                 max.im + FIELD_DELIM +
-                context.zoom + FIELD_DELIM;
+                context.zoom + FIELD_DELIM +
+                getViewId() + FIELD_DELIM;
     }
 }

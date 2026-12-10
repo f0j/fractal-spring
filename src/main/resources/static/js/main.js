@@ -9,6 +9,7 @@ const _scene2d = _scene && _scene.getContext("2d", { alpha: false }); // { alpha
 const _move = document.getElementById("move");
 const _zoomIn = document.getElementById("zoom-in");
 const _zoomOut = document.getElementById("zoom-out");
+const _download = document.getElementById("download");
 const _origCursor = _scene && _scene.style.cursor;
 let _subscribed = false;
 let _stream = false;
@@ -18,6 +19,7 @@ let _minIm = null;
 let _maxRe = null;
 let _maxIm = null;
 let _zoomed = null;
+let _viewId = null;
 
 function generate(state) {
     if (_subscribed) {
@@ -25,6 +27,7 @@ function generate(state) {
     }
 
     setCanvasDimensions();
+    setDownload(false);
     _progress = 0;
     setProgress();
 
@@ -59,6 +62,7 @@ function generate(state) {
                 _maxRe = state[4];
                 _maxIm = state[5];
                 _zoomed = state[6];
+                _viewId = state[7];
                 setOrig();
                 setZoomed();
                 setNavigation();
@@ -152,6 +156,7 @@ function setProgress() {
         if (_progress >= total) {
             console.info("Received all data, closing ws ...");
             stopStream();
+            setDownload(true);
         }
     }
 }
@@ -249,4 +254,27 @@ function twoZoomOut() {
         _zoomed;
 
     generate(state);
+}
+
+// Only offered once every pixel has arrived, so a partial image is never saved.
+function setDownload(enabled) {
+    if (_download) {
+        _download.disabled = !enabled;
+    }
+}
+
+// PNG is lossless, and each pixel was painted as an exact 1x1 rect, so the file matches the server's output.
+function download() {
+    // e.g. "ws://localhost:8080/mandelbrot-ws" -> "mandelbrot"
+    const name = _url.substring(_url.lastIndexOf("/") + 1).replace(/-ws$/, "");
+    // The id matches a server log entry holding the coordinates and zoom. Pages without coordinates have no id.
+    const filename = _viewId ? name + "-" + _viewId + ".png" : name + ".png";
+
+    _scene.toBlob(function(blob) {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        link.click();
+        URL.revokeObjectURL(link.href);
+    }, "image/png");
 }

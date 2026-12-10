@@ -1,6 +1,7 @@
 package foj.fractal.handler;
 
 import foj.fractal.engine.AbstractFractalContext;
+import foj.fractal.engine.AbstractFractalMaster;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.reactive.socket.WebSocketHandler;
@@ -83,6 +84,14 @@ public abstract class AbstractStreamHandler implements WebSocketHandler {
         }
 
         return null;
+    }
+
+    /**
+     * Logs the view under its id, so a downloaded image named after the id can be traced back to its coordinates.
+     */
+    protected String encodeState(final AbstractFractalMaster master) {
+        LOG.info("  viewID={} @ {}", master.getViewId(), master.describeView());
+        return encodeMessage(master.getEncodedState());
     }
 
     protected int getWidth(final String[] params) {

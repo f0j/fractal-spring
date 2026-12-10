@@ -59,7 +59,7 @@ public class SquaredDividedFractalHandler extends AbstractStreamHandler {
                     context,
                     new SinkPublisher(sink));
 
-            final String sent = encodeMessage(master.getEncodedState());
+            final String sent = encodeState(master);
             {
                 final StringBuilder sb = new StringBuilder();
                 sb.append("    sent=").append(sent);
