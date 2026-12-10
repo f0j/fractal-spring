@@ -7,6 +7,8 @@ const HEADER_FOOTER_HEIGHT = 100;
 const _scene = document.getElementById("scene");
 const _scene2d = _scene && _scene.getContext("2d", { alpha: false }); // { alpha: false } turns off the transparency to improve paint consistency and performance
 const _move = document.getElementById("move");
+const _zoomIn = document.getElementById("zoom-in");
+const _zoomOut = document.getElementById("zoom-out");
 const _origCursor = _scene && _scene.style.cursor;
 let _subscribed = false;
 let _stream = false;
@@ -59,6 +61,7 @@ function generate(state) {
                 _zoomed = state[6];
                 setOrig();
                 setZoomed();
+                setNavigation();
             }
 
             console.log(msg.data);
@@ -163,20 +166,36 @@ function setOrig() {
 
 setOrig();
 
+function canMove() {
+    return _move && !_move.disabled && _move.checked;
+}
+
 function toggleMoveCursor() {
     if (_move) {
-        if (_move.checked) {
+        if (canMove()) {
             _scene.style.cursor = "crosshair"; // grabbing
-        } else if (!_move.checked) {
+        } else {
             _scene.style.cursor = _origCursor;
         }
     }
 }
 
-toggleMoveCursor();
+// Moving and zooming are relative to the current coordinates, which are unknown until the server sends the first state.
+function setNavigation() {
+    const disabled = _minRe === null;
+    for (const control of [_zoomIn, _zoomOut, _move]) {
+        if (control) {
+            control.disabled = disabled;
+        }
+    }
+
+    toggleMoveCursor();
+}
+
+setNavigation();
 
 function sceneMouseDown(event) {
-    if (_move.checked) {
+    if (canMove()) {
         const moveX = event.clientX - event.target.offsetLeft;
         const moveY = event.clientY - event.target.offsetTop;
         const middleX = _scene.width / 2;

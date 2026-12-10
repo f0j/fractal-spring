@@ -45,6 +45,11 @@ div#menu td {
     white-space: nowrap;
 }
 
+/* Browsers grey out disabled buttons but not the label of a disabled checkbox */
+div#menu label:has(input:disabled) {
+    color: GrayText;
+}
+
 div#menu-home tr.menu-home-spacer {
     height: auto;
 }
