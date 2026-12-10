@@ -1,0 +1,56 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+fojFractal: a Spring Boot (WebFlux + Thymeleaf) web app that computes complex fractals on the server and streams the pixels over a WebSocket to a browser canvas. No database, no frontend build.
+
+## Commands
+
+Requires JDK 17+. If the default `java` is older, set `JAVA_HOME` (e.g. to a JDK under `~/.jdks/`).
+
+```
+./mvnw spring-boot:run                      # serve at http://localhost:8080
+./mvnw package                              # build target/fractal-0.0.1-SNAPSHOT.jar
+./mvnw test                                 # all tests
+./mvnw test -Dtest=ClassName#methodName     # single test
+```
+
+There are currently no tests (no `src/test`), though `spring-boot-starter-test` and `reactor-test` are already dependencies. No linter is configured.
+
+For large images the author runs with `MAVEN_OPTS="-Xms2048m -Xmx8192m"`.
+
+Run from the repo root, including when running the jar: `WebController` reads `main.css` and `main.js` from `src/main/resources/static/...` relative to the working directory and inlines them into each page. Elsewhere, pages still return 200 but have no JS or CSS. The files are re-read on every request, so edits to them show up on browser refresh without a restart.
+
+## Architecture
+
+Request flow for one image:
+
+1. `WebController` serves a template per fractal. Each template sets `_url` (hardcoded to `ws://localhost:8080/<name>-ws`) before the inlined, shared `main.js`.
+2. `main.js` opens a new WebSocket per generation and sends the canvas size plus optional navigation state.
+3. `WebConfig` maps the `-ws` path to a handler. The handler (`handler/`) parses the message, builds a `*Context` (viewport, constant), and constructs a `*Master`.
+4. Constructing the `*Master` starts the work: it submits one `*Worker` per pixel column to the handler's fixed thread pool and returns immediately. The handler then replies with the `state` message.
+5. Each worker publishes its whole column as one string through `WorkPublisher`. `SinkPublisher` implements it with a lock around the Reactor sink, because workers emit from many threads. `engine/` has no dependency on Spring or Reactor; keep that boundary at `WorkPublisher`.
+
+The server keeps no view state. The client stores the origin and zoom from the last `state` message and sends them back for the next move or zoom. Closing the socket does not cancel queued work.
+
+### WebSocket protocol
+
+Comma-delimited text, encoded and parsed by hand on both sides (`Statics`, `AbstractStreamHandler`, `AbstractFractalMaster.getEncodedState`, `main.js`), so change them together.
+
+- Client to server: `width,height,` followed by nothing, `move,shiftX,shiftY,re,im,zoom`, `two-zoom-in,re,im,zoom` or `two-zoom-out,re,im,zoom`. Also `,close` and `,ping`.
+- Server to client: a leading comma marks a control message (`,state,minRe,minIm,maxRe,maxIm,zoom,`, `,error`, ...). Anything else is pixel data, as repeating `x,y,r,g,b,` groups.
+
+The client closes the socket once it has received `width * height` pixels.
+
+### Adding a fractal
+
+Each fractal is a parallel set of near-identical classes; the duplication is the existing pattern. Add a `*Context`, `*Master` and `*Worker` in `engine/` and a `*Handler` in `handler/`, then register the handler in `WebConfig`, add a route in `WebController`, add a template, and link it from `index.html`. The classes mostly differ in the iteration formula in the worker and the origin/constant in the context. `RandomPixel*` is a simpler demo that does not use the abstract base classes.
+
+### Gotchas
+
+- `main.js` builds colours with `toString(16)` and no zero padding, so any channel below 16 yields an invalid colour. `SIMPLE_MONOCHROME` and `SIMPLE_HALF_LIGHTER_MONOCHROME` can produce such values; the schemes in use keep every channel at 16 or above.
+- The fractal workers call `encodePixel(xpx, ypx, red, blue, green)`, with blue and green swapped relative to its signature. The rendered palettes depend on this.
+- `translateDouble` returns 0 for a whole axis when that axis's origin is exactly 0, so a viewport starting at 0 on either axis renders incorrectly.
+- `AbstractFractalContext` uses `MandelbrotFractalWorker.translateDouble` for every fractal; it is just the static method inherited from `AbstractFractalWorker`.
