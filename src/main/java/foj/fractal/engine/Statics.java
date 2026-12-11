@@ -21,6 +21,10 @@ public class Statics {
     public final static int MAX_HEIGHT = 4320;
     public final static String COLOUR_NAME = "colour";
     public final static String DEFAULT_COLOUR = "#1d526d";
+    public final static String SHIFT_NAME = "shift";
+    public final static int DEFAULT_SHIFT = 0;
+    // A shift can move any iteration count from one end of the palette to the other, in either direction.
+    public final static int MAX_SHIFT = MandelbrotFractalWorker.MAX_ITERATIONS_INT;
 
     public static String encodePixel(
             final int xpx,

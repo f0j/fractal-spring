@@ -21,6 +21,10 @@
                 <label>colour:&nbsp;<input type="color" id="colour" th:value="${defaultColour}" autocomplete="off" /></label>
                 &nbsp;<button id="apply-colour" onclick="applyColour()">apply colour</button>
             </td>
+            <td title="Added to each pixel's iteration count before it picks a colour.">
+                <label>shift:&nbsp;<input type="number" id="shift" th:value="${defaultShift}" th:min="${-maxShift}" th:max="${maxShift}" step="1" required autocomplete="off" /></label>
+                &nbsp;<button id="apply-shift" onclick="applyShift()">apply shift</button>
+            </td>
         </tr>
     </table>
 </div>

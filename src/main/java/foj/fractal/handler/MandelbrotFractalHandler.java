@@ -47,7 +47,8 @@ public class MandelbrotFractalHandler extends AbstractStreamHandler {
             final MandelbrotFractalContext context = new MandelbrotFractalContext(
                     getWidth(split),
                     getHeight(split),
-                    getColour(payload, split));
+                    getColour(payload, split),
+                    getShift(payload, split));
 
             checkMoveParams(payload, split, context);
             checkZoomInParams(payload, split, context);
@@ -87,14 +88,38 @@ public class MandelbrotFractalHandler extends AbstractStreamHandler {
             final String payload,
             final String[] split) {
 
-        if (payload.contains(FIELD_DELIM + COLOUR_NAME + FIELD_DELIM)) {
+        final String colour = getParam(payload, split, COLOUR_NAME);
+        return colour == null ? DEFAULT_COLOUR : colour;
+    }
+
+    /**
+     * @return the integer following "shift" in the request, or {@link foj.fractal.engine.Statics#DEFAULT_SHIFT}
+     * @throws NumberFormatException when it is not an integer
+     */
+    private int getShift(
+            final String payload,
+            final String[] split) {
+
+        final String shift = getParam(payload, split, SHIFT_NAME);
+        return shift == null ? DEFAULT_SHIFT : Integer.parseInt(shift);
+    }
+
+    /**
+     * @return the field following the given name in the request, or null when the name is absent
+     */
+    private String getParam(
+            final String payload,
+            final String[] split,
+            final String name) {
+
+        if (payload.contains(FIELD_DELIM + name + FIELD_DELIM)) {
             for (int i = 0; i < split.length - 1; i++) {
-                if (split[i].equals(COLOUR_NAME)) {
+                if (split[i].equals(name)) {
                     return split[i + 1];
                 }
             }
         }
 
-        return DEFAULT_COLOUR;
+        return null;
     }
 }

@@ -16,6 +16,7 @@ const _exportButton = document.getElementById("export");
 const _exportProgress = document.getElementById("export-progress");
 const _exportStatus = document.getElementById("export-status");
 const _colourPicker = document.getElementById("colour");
+const _shiftInput = document.getElementById("shift");
 const _title = document.title;
 const _origCursor = _scene && _scene.style.cursor;
 let _subscribed = false;
@@ -37,15 +38,38 @@ if (_colourPicker) {
     _colour = _colourPicker.value;
 }
 
-// Pages without a colour picker send no colour.
-function colourParams() {
-    return _colour ? DELIM + "colour" + DELIM + _colour : "";
+// The shift sent with every render and export. Only "apply shift" changes it, like the colour.
+let _shift = null;
+
+if (_shiftInput) {
+    _shiftInput.value = _shiftInput.defaultValue;
+    _shift = _shiftInput.value;
 }
 
-// Re-renders the view on screen in the picked colour, or the starting view when nothing has been rendered yet.
+// The applied colour and shift, for every render and export. Pages without these inputs send neither.
+function paletteParams() {
+    return (_colour ? DELIM + "colour" + DELIM + _colour : "") +
+        (_shift !== null ? DELIM + "shift" + DELIM + _shift : "");
+}
+
+// Re-renders the view on screen, or the starting view when nothing has been rendered yet.
+function rerender() {
+    generate(_minRe === null ? "" : "view" + DELIM + _minRe + DELIM + _minIm + DELIM + _zoomed);
+}
+
 function applyColour() {
     _colour = _colourPicker.value;
-    generate(_minRe === null ? "" : "view" + DELIM + _minRe + DELIM + _minIm + DELIM + _zoomed);
+    rerender();
+}
+
+// Out of range, empty or fractional values are refused with the browser's own message.
+function applyShift() {
+    if (!_shiftInput.reportValidity()) {
+        return;
+    }
+
+    _shift = String(Number(_shiftInput.value));
+    rerender();
 }
 
 function generate(state) {
@@ -62,7 +86,7 @@ function generate(state) {
     _stream.onopen = function() {
         _subscribed = true;
         console.log("_stream.onopen", _stream);
-        _stream.send(_scene.width + DELIM + _scene.height + DELIM + state + colourParams());
+        _stream.send(_scene.width + DELIM + _scene.height + DELIM + state + paletteParams());
     }
 
     _stream.onclose = function(msg) {
@@ -350,14 +374,15 @@ function exportImage() {
         received: 0,
         image: new ImageData(width, height),
         viewId: null,
+        shift: _shift, // captured now, so applying another shift during the export does not rename the file
         started: Date.now(),
         firstPixel: null,
         done: false,
         timer: null,
         socket: new WebSocket(_url)
     };
-    // The colour is captured with the coordinates, so the file matches the image on screen.
-    const request = width + DELIM + height + DELIM + "view" + DELIM + _minRe + DELIM + _minIm + DELIM + _zoomed + colourParams();
+    // The colour and shift are captured with the coordinates, so the file matches the image on screen.
+    const request = width + DELIM + height + DELIM + "view" + DELIM + _minRe + DELIM + _minIm + DELIM + _zoomed + paletteParams();
 
     _exportJob = job;
     setNavigation();
@@ -425,7 +450,9 @@ async function saveExport(job) {
         const canvas = new OffscreenCanvas(job.width, job.height);
         canvas.getContext("2d").putImageData(job.image, 0, 0);
         const blob = await canvas.convertToBlob({ type: "image/png" });
-        const filename = fractalName() + "-" + job.viewId + "-" + job.width + "x" + job.height + ".png";
+        // e.g. mandelbrot-<viewId>-1920x1080-shift-20.png; pages without a shift input have no suffix.
+        const shift = job.shift !== null ? "-shift" + job.shift : "";
+        const filename = fractalName() + "-" + job.viewId + "-" + job.width + "x" + job.height + shift + ".png";
         saveBlob(blob, filename);
         endExport("saved " + filename + " in " + formatSeconds((Date.now() - job.started) / 1000));
     } catch (e) {

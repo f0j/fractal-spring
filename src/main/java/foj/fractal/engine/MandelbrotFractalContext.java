@@ -19,6 +19,8 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
 
     protected final String colour;
     protected final ColorScheme colorScheme;
+    // Added to each pixel's iteration count before it picks a colour.
+    protected final int shift;
 
     // Pixels per iteration count ("it" in the worker), filled by every column's worker at once.
     private final Map<Integer, Integer> iterationCounts = new ConcurrentHashMap<>();
@@ -26,13 +28,20 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
 
     /**
      * @param colour "#rrggbb" of the points that escape quickly; the palette is derived from it
-     * @throws IllegalArgumentException when the colour is not in that format
+     * @param shift added to each pixel's iteration count before it picks a colour, from -MAX_SHIFT to MAX_SHIFT
+     * @throws IllegalArgumentException when the colour is not in that format or the shift is out of range
      */
     public MandelbrotFractalContext(
             final int width,
             final int height,
-            final String colour) {
+            final String colour,
+            final int shift) {
 
+        if (Math.abs(shift) > Statics.MAX_SHIFT) {
+            throw new IllegalArgumentException("bad shift: " + shift);
+        }
+
+        this.shift = shift;
         this.width = width;
         this.height = height;
         this.columnsLeft = new AtomicInteger(width);
@@ -60,7 +69,7 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
 
     @Override
     public String describe() {
-        return super.describe() + ", colour=" + colour;
+        return super.describe() + ", colour=" + colour + ", shift=" + shift;
     }
 
     /**
