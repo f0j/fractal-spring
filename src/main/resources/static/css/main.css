@@ -79,3 +79,121 @@ div#menu-home p {
     margin-top: 7px;
     margin-bottom: 27px;
 }
+
+/* Side menu (Mandelbrot page): the canvas fills the window and the menu floats over its right edge */
+
+body:has(div#side-menu) canvas {
+    display: block; /* an inline canvas leaves a gap below it for text descenders */
+}
+
+div#corner-controls {
+    position: fixed;
+    top: 18px;
+    right: 19px;
+    z-index: 2;
+    display: flex;
+    gap: 15px;
+}
+
+div#corner-controls button {
+    display: flex;
+    padding: 4px;
+    cursor: pointer;
+}
+
+div#corner-controls button:disabled {
+    cursor: default;
+}
+
+/* A toggle that is on (center on click, or the menu shown) is drawn inverted. A background colour drops the native
+   button look for a bevelled one, so the border is set too, to keep the shape of the buttons beside it. */
+div#corner-controls button[aria-pressed="true"],
+div#corner-controls button[aria-expanded="true"] {
+    background-color: #999;
+    border-style: solid;
+    border-color: #999;
+    border-radius: 3px;
+    color: white;
+}
+
+div#render-progress-corner {
+    position: fixed;
+    bottom: 17px;
+    right: 17px;
+    z-index: 2;
+    width: 246px; /* fits inside the open menu's bottom strip, like the corner controls in its top one */
+    box-sizing: border-box;
+    display: flex;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.85);
+}
+
+/* The bar alone, across the whole box; its tooltip gives the time (see showBar in main.js) */
+div#render-progress-corner progress#render-progress {
+    width: 100%;
+}
+
+div#side-menu {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    width: 260px;
+    box-sizing: border-box;
+    padding-top: 52px; /* a strip behind the toggle button, so the scrollbar below never runs under it */
+    padding-bottom: 44px; /* likewise a strip behind the render's progress bar */
+    display: flex;
+    flex-direction: column;
+    background-color: rgba(255, 255, 255, 0.85); /* the fractal shows through slightly; text and controls stay opaque */
+    margin: 9px;
+    border-radius: 6px;
+    overflow: hidden; /* clips the scrollbar to the rounded corners */
+}
+
+div#side-menu.hidden {
+    display: none;
+}
+
+div#side-menu-scroll {
+    flex: 1;
+    min-height: 0; /* lets the flex item shrink below its content, so it scrolls */
+    overflow-y: auto;
+    overflow-wrap: anywhere; /* long coordinates and export file names wrap instead of scrolling sideways */
+    padding: 0 11px 11px;
+}
+
+div#side-menu div.side-menu-section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 11px 0;
+}
+
+/* The bar alone, across the section; its tooltip gives the time (see showBar in main.js) */
+div#side-menu progress#export-progress {
+    width: 100%;
+}
+
+div#side-menu div.side-menu-section.download-at-size {
+    background-color: rgba(204, 230, 230, 0.6); /* close to the old #DDEEEE over a light background */
+    border-radius: 4px;
+}
+
+div#side-menu label:has(input:disabled) {
+    color: GrayText;
+}
+
+div#side-menu button#apply {
+    border: 5px solid ButtonBorder;
+}
+
+div#side-menu button#apply.pending {
+    border-color: darkolivegreen;
+}
+
+div#side-menu input[type=number] {
+    width: 5em;
+}

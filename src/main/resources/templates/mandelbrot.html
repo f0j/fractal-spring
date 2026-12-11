@@ -9,53 +9,90 @@
 </head>
 <body>
 
-<div id="menu">
-    <table>
-        <tr>
-            <td><a href="/">fojFractal</a></td>
-            <td><button onclick="generate('')">generate</button></td>
-            <td><button id="zoom-in" onclick="twoZoomIn()" disabled>zoom-in</button></td>
-            <td><button id="zoom-out" onclick="twoZoomOut()" disabled>zoom-out</button></td>
-            <td><label><input type="checkbox" id="move" onclick="toggleMoveCursor()" disabled />center on click</label></td>
-            <td>
-                <label>colour:&nbsp;<input type="color" id="colour" th:value="${defaultColour}" autocomplete="off" /></label>
-            </td>
-            <td title="Added to each pixel's iteration count before it picks a colour.">
-                <label>shift:&nbsp;<input type="number" id="shift" th:value="${defaultShift}" th:min="${-maxShift}" th:max="${maxShift}" step="10" required autocomplete="off" /></label>
-            </td>
-            <td title="Multiplies each pixel's shifted iteration count before it picks a colour.">
-                <label>amp:&nbsp;<input type="number" id="amplify" th:value="${defaultAmplify}" min="0" th:max="${maxAmplify}" step="0.1" required autocomplete="off" /></label>
-            </td>
-            <td><button id="apply" onclick="applyPalette()">apply</button></td>
-            <td title="Save the view and palette on screen to a JSON file, or load one saved earlier.">
-                <button id="save-state" onclick="saveState()" disabled>save</button>
-                &nbsp;<button id="load-state" onclick="chooseStateFile()">load</button>
-                <input type="file" id="state-file" accept=".json,application/json" hidden />
-            </td>
-        </tr>
-    </table>
-</div>
-
 <div id="scene-wrapper"><canvas id="scene"></canvas></div>
 
-<div id="footer">
-    <table>
-        <tr>
-            <td><span>Progress:&nbsp;</span><span id="progress"></span></td>
-            <td><button id="download" onclick="download()" disabled>download</button></td>
-            <td>&nbsp;</td>
-            <td  class="download-at-size" title="Same region as on screen. A shape different from the canvas stretches the image.">
-                <label>width(px):<input type="number" id="export-width" min="1" th:max="${maxWidth}" step="1" /></label>
-                &nbsp;<label>height(px):<input type="number" id="export-height" min="1" th:max="${maxHeight}" step="1" /></label>
-                &nbsp;<button id="export" onclick="exportImage()" disabled>download at size</button>
-            </td>
-            <td class="download-at-size"><progress id="export-progress" hidden></progress>&nbsp;<span id="export-status">...</span></td>
-            <td class="download-at-size">&nbsp;</td>
-            <td>&nbsp;</td>
-            <td><span>Zoom:&nbsp;</span><span id="zoomed"></span></td>
-            <td><span>Origin:&nbsp;</span><span id="orig"></span></td>
-        </tr>
-    </table>
+<!-- Floats over the top right of the canvas and stays visible when the panel is hidden (see toggleSideMenu in main.js).
+     The zoom buttons repeat the ones in the menu and are enabled and disabled with them (see setNavigation). -->
+<div id="corner-controls">
+    <!-- Repeats the menu's "center on click" checkbox and shows its state: dark while on (see toggleMove in main.js) -->
+    <button id="quick-move" onclick="toggleMove()" title="center on click" aria-label="center on click" aria-pressed="false" disabled>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M12 3v6M12 15v6M3 12h6M15 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+    </button>
+    <!-- Renders the view on screen again with the applied palette, at the current window size (see rerender in main.js) -->
+    <button id="quick-rerender" onclick="rerender()" title="re-render" aria-label="re-render">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M19 12a7 7 0 1 1-2.05-4.95" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M17.5 3v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+    </button>
+    <button id="quick-zoom-in" onclick="twoZoomIn()" title="zoom-in" aria-label="zoom-in" disabled>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="M15 15l6 6M7 10h6M10 7v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+    </button>
+    <button id="quick-zoom-out" onclick="twoZoomOut()" title="zoom-out" aria-label="zoom-out" disabled>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="M15 15l6 6M7 10h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+    </button>
+    <button id="side-menu-toggle" onclick="toggleSideMenu()" aria-controls="side-menu" aria-expanded="true" title="Hide menu">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+    </button>
+</div>
+
+<!-- Floats over the bottom right, like the corner controls, so the render's progress stays visible when the panel is hidden -->
+<div id="render-progress-corner">
+    <progress id="render-progress" value="0"></progress>
+</div>
+
+<div id="side-menu">
+  <div id="side-menu-scroll">
+    <div class="side-menu-section">
+        <a href="/">fojFractal</a>
+    </div>
+
+    <div class="side-menu-section">
+        <button onclick="generate('')">start</button>
+        <!-- <button id="zoom-in" onclick="twoZoomIn()" disabled>zoom-in</button> -->
+        <!-- <button id="zoom-out" onclick="twoZoomOut()" disabled>zoom-out</button> -->
+        <label><input type="checkbox" id="move" onclick="toggleMoveCursor()" disabled />center on click</label>
+    </div>
+
+    <div class="side-menu-section">
+        <label>colour:&nbsp;<input type="color" id="colour" th:value="${defaultColour}" autocomplete="off" /></label>
+        <label title="Added to each pixel's iteration count before it picks a colour.">shift:&nbsp;<input type="number" id="shift" th:value="${defaultShift}" th:min="${-maxShift}" th:max="${maxShift}" step="10" required autocomplete="off" /></label>
+        <label title="Multiplies each pixel's shifted iteration count before it picks a colour.">amp:&nbsp;<input type="number" id="amplify" th:value="${defaultAmplify}" min="0" th:max="${maxAmplify}" step="0.1" required autocomplete="off" /></label>
+        <button id="apply" onclick="applyPalette()">apply</button>
+    </div>
+
+    <div class="side-menu-section" title="Save the view and palette on screen to a JSON file, or load one saved earlier.">
+        <button id="save-state" onclick="saveState()" disabled>save</button>
+        <button id="load-state" onclick="chooseStateFile()">load</button>
+        <input type="file" id="state-file" accept=".json,application/json" hidden />
+    </div>
+
+    <div class="side-menu-section">
+        <button id="download" onclick="download()" disabled>download</button>
+    </div>
+
+    <div class="side-menu-section download-at-size" title="Same region as on screen. A shape different from the canvas stretches the image.">
+        <label>width(px):<input type="number" id="export-width" min="1" th:max="${maxWidth}" step="1" required /></label>
+        <label>height(px):<input type="number" id="export-height" min="1" th:max="${maxHeight}" step="1" required /></label>
+        <button id="export" onclick="exportImage()" disabled>download at size</button>
+        <progress id="export-progress" value="0"></progress>
+    </div>
+
+    <div class="side-menu-section">
+        <div><span>Zoom:&nbsp;</span><span id="zoomed"></span></div>
+        <div><span>Origin:&nbsp;</span><span id="orig"></span></div>
+    </div>
+  </div>
 </div>
 
 <script>

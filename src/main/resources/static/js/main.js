@@ -5,16 +5,27 @@ const BACKGROUND = "#444444";
 const HEADER_FOOTER_HEIGHT = 100;
 
 const _scene = document.getElementById("scene");
+// Pages with the floating side menu (Mandelbrot) give the canvas the whole window; the others keep a header and footer.
+const _sideMenu = document.getElementById("side-menu");
+const _sideMenuToggle = document.getElementById("side-menu-toggle");
+const _reservedHeight = _sideMenu ? 0 : HEADER_FOOTER_HEIGHT;
 const _scene2d = _scene && _scene.getContext("2d", { alpha: false }); // { alpha: false } turns off the transparency to improve paint consistency and performance
 const _move = document.getElementById("move");
+// The corner button for "center on click" (Mandelbrot page only); it follows the checkbox (see toggleMoveCursor).
+const _quickMove = document.getElementById("quick-move");
 const _zoomIn = document.getElementById("zoom-in");
 const _zoomOut = document.getElementById("zoom-out");
+// Copies of zoom-in and zoom-out that stay on screen when the side menu is hidden (Mandelbrot page only).
+const _quickZoomIn = document.getElementById("quick-zoom-in");
+const _quickZoomOut = document.getElementById("quick-zoom-out");
 const _download = document.getElementById("download");
 const _exportWidth = document.getElementById("export-width");
 const _exportHeight = document.getElementById("export-height");
 const _exportButton = document.getElementById("export");
 const _exportProgress = document.getElementById("export-progress");
-const _exportStatus = document.getElementById("export-status");
+const _exportStatus = document.getElementById("export-status"); // none on the Mandelbrot page: the bar stands alone
+// The on-screen render's progress bar, alone, with its time in the tooltip (Mandelbrot page only; the others show "Progress").
+const _renderProgress = document.getElementById("render-progress");
 const _colourPicker = document.getElementById("colour");
 const _shiftInput = document.getElementById("shift");
 const _amplifyInput = document.getElementById("amplify");
@@ -22,7 +33,6 @@ const _saveStateButton = document.getElementById("save-state");
 const _stateFile = document.getElementById("state-file");
 const _title = document.title;
 const _origCursor = _scene && _scene.style.cursor;
-let _subscribed = false;
 let _stream = false;
 let _progress = 0;
 let _minRe = null;
@@ -32,6 +42,8 @@ let _maxIm = null;
 let _zoomed = null;
 let _viewId = null;
 let _exportJob = null;
+// The on-screen render in progress, for its progress bar: { started, firstPixel, timer }, or null when none is.
+let _render = null;
 // The colour sent with every render and export. Only "apply" changes it, so picking alone renders nothing.
 let _colour = null;
 
@@ -146,34 +158,46 @@ for (const input of [_shiftInput, _amplifyInput]) {
 }
 
 function generate(state) {
-    if (_subscribed) {
-        stopStream();
-    }
+    // Closes the previous render's socket whether it is still connecting or open.
+    stopStream();
 
     setCanvasDimensions();
     setDownload(false);
     _progress = 0;
+    startRenderProgress();
     setProgress();
 
-    _stream = new WebSocket(_url);
-    _stream.onopen = function() {
-        _subscribed = true;
-        console.log("_stream.onopen", _stream);
-        _stream.send(_scene.width + DELIM + _scene.height + DELIM + state + paletteParams());
+    // A replaced socket's events can still arrive after a newer render has started, so each handler acts only
+    // while its own socket is the current one, and uses that socket, never _stream.
+    const stream = new WebSocket(_url);
+    _stream = stream;
+    stream.onopen = function() {
+        console.log("_stream.onopen", stream);
+        if (stream !== _stream) {
+            stream.close();
+            return;
+        }
+
+        stream.send(_scene.width + DELIM + _scene.height + DELIM + state + paletteParams());
     }
 
-    _stream.onclose = function(msg) {
-        _subscribed = false;
-        console.log("_stream.onclose", _stream, msg);
+    stream.onclose = function(msg) {
+        console.log("_stream.onclose", stream, msg);
+        if (stream === _stream) {
+            failRenderProgress("failed: connection closed at " + renderPercent() + "%");
+        }
     }
 
-    _stream.onerror = function(msg) {
-        _subscribed = false;
-        console.log("_stream.onerror", _stream, msg);
+    stream.onerror = function(msg) {
+        console.log("_stream.onerror", stream, msg);
     }
 
-    _stream.onmessage = function(msg) {
-        // console.log("_stream.onmessage", _stream, msg);
+    stream.onmessage = function(msg) {
+        if (stream !== _stream) {
+            return;
+        }
+
+        // console.log("_stream.onmessage", stream, msg);
         // console.log(msg.data);
 
         // FORMAT: ,<message>
@@ -190,10 +214,24 @@ function generate(state) {
                 setOrig();
                 setZoomed();
                 setNavigation();
+            } else {
+                // The same failures the export reports (see job.socket.onmessage in exportImage).
+                const fields = msg.data.split(DELIM);
+                if (fields[1] === "too-large") {
+                    failRenderProgress("too large: the maximum is " + fields[2] + " x " + fields[3]);
+                    stopStream();
+                } else if (fields[1] !== "closed" && fields[1] !== "pong") {
+                    failRenderProgress("failed: " + fields[1]);
+                    stopStream();
+                }
             }
 
             console.log(msg.data);
             return;
+        }
+
+        if (_render && _render.firstPixel === null) {
+            _render.firstPixel = Date.now();
         }
 
         // FORMAT: xpx,ypx,r10,g10,b10,[every 5]...
@@ -237,31 +275,29 @@ function toHex(channel) {
     return channel.toString(16).padStart(2, '0');
 }
 
+// Closes the current render's socket, if any. One still connecting is closed too, so it never starts a render.
 function stopStream() {
-    if (!_subscribed) {
-        console.log("Already closed ... returning early");
+    if (!_stream || _stream.readyState === WebSocket.CLOSING || _stream.readyState === WebSocket.CLOSED) {
+        console.log("Never started or already closed ... returning early");
         return;
     }
 
-    if (!_stream) {
-        console.log("Never started or something happened ... returning early")
-        return;
+    if (_stream.readyState === WebSocket.OPEN) {
+        _stream.send(",close");
     }
 
-    _stream.send(",close");
     _stream.close();
-    _subscribed = false;
 }
 
 function setCanvasDimensions() {
     if (_scene) {
         const width = window.innerWidth;
-        const height = window.innerHeight - HEADER_FOOTER_HEIGHT;
+        const height = window.innerHeight - _reservedHeight;
 
         // Resizing the canvas will clear it so only resize when there is a change of canvas size to reduce flicker effect.
         if (_scene.width !== width || _scene.height !== height) {
-            _scene.width = window.innerWidth;
-            _scene.height = window.innerHeight - HEADER_FOOTER_HEIGHT;
+            _scene.width = width;
+            _scene.height = height;
 
             // When resizing, set the canvas to a dark grey instead of the default black when transparency is turned off
             _scene2d.fillStyle = BACKGROUND;
@@ -272,20 +308,86 @@ function setCanvasDimensions() {
 
 setCanvasDimensions();
 
+// Shows or hides the floating side menu. The toggle button itself always stays on screen.
+function toggleSideMenu() {
+    const hidden = _sideMenu.classList.toggle("hidden");
+    _sideMenuToggle.setAttribute("aria-expanded", String(!hidden));
+    _sideMenuToggle.title = hidden ? "Show menu" : "Hide menu";
+}
+
 function setProgress() {
+    // Pages show either the "Progress" text (progO) or the progress bar (_render, from startRenderProgress).
     const progO = document.getElementById("progress");
+    const total = _scene.width * _scene.height;
     if (progO) {
-        const total = _scene.width * _scene.height;
-        progO.innerText = _progress + " / " + (_scene.width * _scene.height);
-        if (_progress >= total) {
-            console.info("Received all data, closing ws ...");
-            stopStream();
-            setDownload(true);
+        progO.innerText = _progress + " / " + total;
+    }
+
+    if ((progO || _render) && _progress >= total) {
+        console.info("Received all data, closing ws ...");
+        stopStream();
+        setDownload(true);
+        if (_render) {
+            const took = secondsSince(_render.started);
+            endRenderProgress(1, formatSeconds(took),
+                "rendered " + _scene.width + " x " + _scene.height + " in " + formatSeconds(took));
         }
     }
 }
 
 setProgress();
+
+// The render's progress bar, in the same states as the export's (see showBar).
+function startRenderProgress() {
+    if (!_renderProgress) {
+        return;
+    }
+
+    if (_render) {
+        clearInterval(_render.timer);
+    }
+
+    _render = { started: Date.now(), firstPixel: null, timer: null };
+    _render.timer = setInterval(showRenderProgress, 500);
+    showRenderProgress();
+}
+
+function showRenderProgress() {
+    if (!_render) {
+        return;
+    }
+
+    const total = _scene.width * _scene.height;
+    if (_progress === 0) {
+        const elapsed = formatSeconds(secondsSince(_render.started));
+        showBar(_renderProgress, null, null, elapsed, "computing: " + elapsed + " elapsed");
+        return;
+    }
+
+    const left = formatSeconds(secondsLeft(_progress, total, _render.firstPixel));
+    showBar(_renderProgress, null, _progress / total, left,
+        "about " + left + " left (" + _progress.toLocaleString() + " / " + total.toLocaleString() + " px)");
+}
+
+// Does nothing when no render is in progress, so a late failure or close cannot overwrite the final state.
+function endRenderProgress(value, text, tooltip) {
+    if (!_render) {
+        return;
+    }
+
+    clearInterval(_render.timer);
+    _render = null;
+    showBar(_renderProgress, null, value, text, tooltip);
+}
+
+// A failed render stops its bar at the pixels received and says why.
+function failRenderProgress(message) {
+    endRenderProgress(_progress / (_scene.width * _scene.height), message, "");
+}
+
+function renderPercent() {
+    return Math.floor(100 * _progress / (_scene.width * _scene.height));
+}
 
 function setOrig() {
     const origO = document.getElementById("orig");
@@ -304,6 +406,8 @@ function canMove() {
     return _move && !_move.disabled && _move.checked;
 }
 
+// Runs whenever "center on click" may have changed: the checkbox, the corner button and setNavigation all end here,
+// so the cursor and the corner button always match the checkbox.
 function toggleMoveCursor() {
     if (_move) {
         if (canMove()) {
@@ -312,12 +416,24 @@ function toggleMoveCursor() {
             _scene.style.cursor = _origCursor;
         }
     }
+
+    if (_quickMove) {
+        _quickMove.setAttribute("aria-pressed", String(canMove()));
+    }
+}
+
+// The corner button flips the checkbox, as clicking it would.
+function toggleMove() {
+    if (_move && !_move.disabled) {
+        _move.checked = !_move.checked;
+        toggleMoveCursor();
+    }
 }
 
 // Moving and zooming are relative to the current coordinates, which are unknown until the server sends the first state.
 function setNavigation() {
     const disabled = _minRe === null;
-    for (const control of [_zoomIn, _zoomOut, _move, _saveStateButton]) {
+    for (const control of [_zoomIn, _zoomOut, _quickZoomIn, _quickZoomOut, _move, _quickMove, _saveStateButton]) {
         if (control) {
             control.disabled = disabled;
         }
@@ -568,7 +684,13 @@ function exportImage() {
     const width = readSize(_exportWidth);
     const height = readSize(_exportHeight);
     if (width === null || height === null) {
-        setExportStatus("size must be whole numbers from 1 to " + _exportWidth.max + " x " + _exportHeight.max);
+        if (_exportStatus) {
+            showBar(_exportProgress, _exportStatus, 0,
+                "size must be whole numbers from 1 to " + _exportWidth.max + " x " + _exportHeight.max, "");
+        } else {
+            // A bar without text (Mandelbrot page) cannot say why; the browser's own message does, as for "apply".
+            (width === null ? _exportWidth : _exportHeight).reportValidity();
+        }
         return;
     }
 
@@ -593,8 +715,6 @@ function exportImage() {
 
     _exportJob = job;
     setNavigation();
-    _exportProgress.hidden = false;
-    _exportProgress.removeAttribute("value"); // indeterminate until the first pixels arrive
     job.timer = setInterval(showExportProgress, 500);
     showExportProgress();
 
@@ -608,9 +728,9 @@ function exportImage() {
             if (fields[1] === "state") {
                 job.viewId = fields[7];
             } else if (fields[1] === "too-large") {
-                endExport("too large: the maximum is " + fields[2] + " x " + fields[3]);
+                failExport("too large: the maximum is " + fields[2] + " x " + fields[3]);
             } else if (fields[1] !== "closed") {
-                endExport("failed: " + fields[1]);
+                failExport("failed: " + fields[1]);
             }
             return;
         }
@@ -642,16 +762,15 @@ function exportImage() {
 
     job.socket.onclose = function() {
         if (!job.done) {
-            endExport("failed: connection closed at " + percent(job) + "%");
+            failExport("failed: connection closed at " + percent(job) + "%");
         }
     }
 }
 
 async function saveExport(job) {
-    clearInterval(job.timer);
-    _exportProgress.removeAttribute("value");
-    setExportStatus("encoding PNG ...");
-    document.title = "encoding - " + _title;
+    // Encoding a large PNG takes a while: the bar works again, with the time elapsed still counting (see showExportProgress).
+    job.encoding = true;
+    showExportProgress();
 
     try {
         const canvas = new OffscreenCanvas(job.width, job.height);
@@ -661,14 +780,15 @@ async function saveExport(job) {
         const filename = fractalName() + "-" + job.viewId + "-" + job.width + "x" + job.height +
             paletteSuffix(job.shift, job.amplify) + ".png";
         saveBlob(blob, filename);
-        endExport("saved " + filename + " in " + formatSeconds((Date.now() - job.started) / 1000));
+        const took = formatSeconds(secondsSince(job.started));
+        endExport(1, took, "saved " + filename + " in " + took);
     } catch (e) {
         console.log("saveExport", e);
-        endExport("failed: " + e.message);
+        failExport("failed: " + e.message);
     }
 }
 
-function endExport(status) {
+function endExport(value, text, tooltip) {
     const job = _exportJob;
     if (!job) {
         return;
@@ -681,32 +801,78 @@ function endExport(status) {
     }
 
     _exportJob = null;
-    _exportProgress.hidden = true;
     document.title = _title;
-    setExportStatus(status);
+    showBar(_exportProgress, _exportStatus, value, text, tooltip);
     setNavigation();
+}
+
+// A failed export stops its bar at the pixels received and says why.
+function failExport(message) {
+    const job = _exportJob;
+    endExport(job ? job.received / job.total : 0, message, "");
 }
 
 function showExportProgress() {
     const job = _exportJob;
-    if (!job || job.done) {
+    if (!job || (job.done && !job.encoding)) {
         return;
     }
 
-    const elapsed = (Date.now() - job.started) / 1000;
+    const elapsed = formatSeconds(secondsSince(job.started));
+    if (job.encoding) {
+        showBar(_exportProgress, _exportStatus, null, elapsed, "encoding PNG: " + elapsed + " elapsed");
+        document.title = "encoding - " + _title;
+        return;
+    }
+
     if (job.received === 0) {
-        setExportStatus("computing " + job.width + " x " + job.height + " ... " + formatSeconds(elapsed));
+        showBar(_exportProgress, _exportStatus, null, elapsed, "computing " + job.width + " x " + job.height + ": " + elapsed + " elapsed");
         document.title = "computing - " + _title;
         return;
     }
 
-    // Remaining time from the average rate since the first pixel. Columns through the set cost more, so it wobbles.
-    const rate = job.received / Math.max((Date.now() - job.firstPixel) / 1000, 0.001);
-    const remaining = (job.total - job.received) / rate;
-    _exportProgress.value = job.received / job.total;
-    setExportStatus(percent(job) + "% (" + job.received.toLocaleString() + " / " + job.total.toLocaleString() + " px), " +
-        formatSeconds(elapsed) + " elapsed, about " + formatSeconds(remaining) + " left");
+    const left = formatSeconds(secondsLeft(job.received, job.total, job.firstPixel));
+    showBar(_exportProgress, _exportStatus, job.received / job.total, left,
+        "about " + left + " left (" + job.received.toLocaleString() + " / " + job.total.toLocaleString() + " px)");
     document.title = percent(job) + "% - " + _title;
+}
+
+// Both progress bars (render and export) show one short time and nothing else, so the line hardly changes length:
+//   idle:      empty bar, no time (the page's initial markup)
+//   computing: moving bar (value null), time elapsed
+//   filling:   bar at value, time left
+//   done:      full bar (value 1), time taken
+// The time's tooltip says which time it is and gives the detail. Failures replace the time with a message.
+// A bar without a status element (the render's, and the export's on the Mandelbrot page) shows only the bar, and its own tooltip gives
+// the detail, or the failure message.
+function showBar(bar, status, value, text, tooltip) {
+    if (!bar) {
+        return;
+    }
+
+    bar.hidden = false;
+    if (value === null) {
+        bar.removeAttribute("value");
+    } else {
+        bar.value = value;
+    }
+
+    if (status) {
+        status.innerText = text;
+        status.title = tooltip;
+    } else {
+        bar.title = tooltip || text;
+    }
+}
+
+function secondsSince(time) {
+    return (Date.now() - time) / 1000;
+}
+
+// Remaining time from the average rate since the first pixel. Columns through the set cost more, so it wobbles.
+function secondsLeft(received, total, firstPixel) {
+    const rate = received / Math.max(secondsSince(firstPixel), 0.001);
+    return (total - received) / rate;
 }
 
 function percent(job) {
@@ -717,11 +883,5 @@ function formatSeconds(seconds) {
     const whole = Math.round(seconds);
     const minutes = Math.floor(whole / 60);
     return minutes > 0 ? minutes + "m " + (whole % 60) + "s" : whole + "s";
-}
-
-function setExportStatus(status) {
-    if (_exportStatus) {
-        _exportStatus.innerText = status;
-    }
 }
 
