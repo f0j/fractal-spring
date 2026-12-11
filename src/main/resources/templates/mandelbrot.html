@@ -17,6 +17,10 @@
             <td><button id="zoom-in" onclick="twoZoomIn()" disabled>zoom-in</button></td>
             <td><button id="zoom-out" onclick="twoZoomOut()" disabled>zoom-out</button></td>
             <td><label><input type="checkbox" id="move" onclick="toggleMoveCursor()" disabled />center on click</label></td>
+            <td>
+                <label>colour:&nbsp;<input type="color" id="colour" th:value="${defaultColour}" autocomplete="off" /></label>
+                &nbsp;<button id="apply-colour" onclick="applyColour()">apply colour</button>
+            </td>
         </tr>
     </table>
 </div>

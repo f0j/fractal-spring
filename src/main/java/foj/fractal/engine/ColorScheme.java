@@ -76,6 +76,47 @@ public class ColorScheme {
         return blue[(int) (MAX_COLOR * frac)];
     }
 
+    // Palette indexes at or below this get the base colour, i.e. points that escaped quickly.
+    private static final int BASE_MAX_INDEX = 64;
+    // Palette indexes at or above this get the inside colour, i.e. points that escaped late or never.
+    private static final int INSIDE_MIN_INDEX = MAX_COLOR - 8;
+    // How much lighter the inside colour is than the base colour, per channel.
+    private static final int LIGHTER = INSIDE_MIN_INDEX - BASE_MAX_INDEX;
+
+    /**
+     * Palette derived from one base colour: the base up to index {@value #BASE_MAX_INDEX},
+     * a much lighter shade of it (each channel + {@value #LIGHTER}, capped at {@link #MAX_COLOR})
+     * from {@value #INSIDE_MIN_INDEX}, and a linear blend in between.
+     * A base of (16, 48, 64) gives exactly {@link #LESS48RED_LESS16GREEN_64MIN_248MAX}.
+     */
+    public static ColorScheme fromBase(
+            final int baseRed,
+            final int baseGreen,
+            final int baseBlue) {
+
+        final ColorScheme scheme = new ColorScheme();
+        fillFromBase(scheme.red, baseRed);
+        fillFromBase(scheme.green, baseGreen);
+        fillFromBase(scheme.blue, baseBlue);
+        return scheme;
+    }
+
+    private static void fillFromBase(
+            final int[] channel,
+            final int base) {
+
+        final int inside = Math.min(base + LIGHTER, MAX_COLOR);
+        for (int i = 0; i < channel.length; i++) {
+            if (i <= BASE_MAX_INDEX) {
+                channel[i] = base;
+            } else if (i >= INSIDE_MIN_INDEX) {
+                channel[i] = inside;
+            } else {
+                channel[i] = base + (inside - base) * (i - BASE_MAX_INDEX) / LIGHTER;
+            }
+        }
+    }
+
     private ColorScheme() {
         Arrays.fill(red, 0);
         Arrays.fill(green, 0);

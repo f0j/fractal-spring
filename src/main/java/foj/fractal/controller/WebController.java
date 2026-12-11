@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static foj.fractal.engine.Statics.DEFAULT_COLOUR;
 import static foj.fractal.engine.Statics.MAX_HEIGHT;
 import static foj.fractal.engine.Statics.MAX_WIDTH;
 
@@ -102,6 +103,7 @@ public class WebController {
     public String mandelbrot(final Model model) {
         addInline(model);
         addSizeLimits(model);
+        model.addAttribute("defaultColour", DEFAULT_COLOUR);
         return "mandelbrot";
     }
 

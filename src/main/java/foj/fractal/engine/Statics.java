@@ -19,6 +19,8 @@ public class Statics {
     public final static String STATE_NAME = "state";
     public final static int MAX_WIDTH = 7680;
     public final static int MAX_HEIGHT = 4320;
+    public final static String COLOUR_NAME = "colour";
+    public final static String DEFAULT_COLOUR = "#1d526d";
 
     public static String encodePixel(
             final int xpx,
@@ -47,6 +49,21 @@ public class Statics {
         } catch (final NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is required by every JVM", e);
         }
+    }
+
+    /**
+     * Decodes "#rrggbb", the format of the browser's colour picker.
+     *
+     * @return {red, green, blue}, each from 0 to {@link ColorScheme#MAX_COLOR}
+     * @throws IllegalArgumentException when the colour is not in that format
+     */
+    public static int[] decodeColour(final String colour) {
+        if (colour == null || !colour.matches("#[0-9a-fA-F]{6}")) {
+            throw new IllegalArgumentException("bad colour: " + colour);
+        }
+
+        final int rgb = Integer.parseInt(colour.substring(1), 16);
+        return new int[] { (rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff };
     }
 
     public static String encodeMessage(final String message) {

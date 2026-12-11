@@ -46,7 +46,8 @@ public class MandelbrotFractalHandler extends AbstractStreamHandler {
         try {
             final MandelbrotFractalContext context = new MandelbrotFractalContext(
                     getWidth(split),
-                    getHeight(split));
+                    getHeight(split),
+                    getColour(payload, split));
 
             checkMoveParams(payload, split, context);
             checkZoomInParams(payload, split, context);
@@ -77,5 +78,23 @@ public class MandelbrotFractalHandler extends AbstractStreamHandler {
             }
             return sent;
         }
+    }
+
+    /**
+     * @return the "#rrggbb" following "colour" in the request, or {@link foj.fractal.engine.Statics#DEFAULT_COLOUR}
+     */
+    private String getColour(
+            final String payload,
+            final String[] split) {
+
+        if (payload.contains(FIELD_DELIM + COLOUR_NAME + FIELD_DELIM)) {
+            for (int i = 0; i < split.length - 1; i++) {
+                if (split[i].equals(COLOUR_NAME)) {
+                    return split[i + 1];
+                }
+            }
+        }
+
+        return DEFAULT_COLOUR;
     }
 }

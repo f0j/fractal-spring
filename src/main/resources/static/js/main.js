@@ -15,6 +15,7 @@ const _exportHeight = document.getElementById("export-height");
 const _exportButton = document.getElementById("export");
 const _exportProgress = document.getElementById("export-progress");
 const _exportStatus = document.getElementById("export-status");
+const _colourPicker = document.getElementById("colour");
 const _title = document.title;
 const _origCursor = _scene && _scene.style.cursor;
 let _subscribed = false;
@@ -27,6 +28,25 @@ let _maxIm = null;
 let _zoomed = null;
 let _viewId = null;
 let _exportJob = null;
+// The colour sent with every render and export. Only "apply colour" changes it, so picking alone renders nothing.
+let _colour = null;
+
+if (_colourPicker) {
+    // Browsers can restore the last picked value on reload; start from the server's default instead.
+    _colourPicker.value = _colourPicker.defaultValue;
+    _colour = _colourPicker.value;
+}
+
+// Pages without a colour picker send no colour.
+function colourParams() {
+    return _colour ? DELIM + "colour" + DELIM + _colour : "";
+}
+
+// Re-renders the view on screen in the picked colour, or the starting view when nothing has been rendered yet.
+function applyColour() {
+    _colour = _colourPicker.value;
+    generate(_minRe === null ? "" : "view" + DELIM + _minRe + DELIM + _minIm + DELIM + _zoomed);
+}
 
 function generate(state) {
     if (_subscribed) {
@@ -42,7 +62,7 @@ function generate(state) {
     _stream.onopen = function() {
         _subscribed = true;
         console.log("_stream.onopen", _stream);
-        _stream.send(_scene.width + DELIM + _scene.height + DELIM + state);
+        _stream.send(_scene.width + DELIM + _scene.height + DELIM + state + colourParams());
     }
 
     _stream.onclose = function(msg) {
@@ -336,7 +356,8 @@ function exportImage() {
         timer: null,
         socket: new WebSocket(_url)
     };
-    const request = width + DELIM + height + DELIM + "view" + DELIM + _minRe + DELIM + _minIm + DELIM + _zoomed;
+    // The colour is captured with the coordinates, so the file matches the image on screen.
+    const request = width + DELIM + height + DELIM + "view" + DELIM + _minRe + DELIM + _minIm + DELIM + _zoomed + colourParams();
 
     _exportJob = job;
     setNavigation();

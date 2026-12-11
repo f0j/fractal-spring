@@ -70,7 +70,7 @@ public class MandelbrotFractalWorker extends AbstractFractalWorker {
             abs = DoubleComplex.absolute(z);
         }
 
-        final ColorScheme colorScheme = ColorScheme.LESS48RED_LESS16GREEN_64MIN_248MAX;
+        final ColorScheme colorScheme = params.colorScheme;
         final int red = colorScheme.red(it / MAX_ITERATIONS_DBL);
         final int green = colorScheme.green(it / MAX_ITERATIONS_DBL);
         final int blue = colorScheme.blue(it / MAX_ITERATIONS_DBL);
