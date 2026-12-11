@@ -21,6 +21,10 @@ There are currently no tests (no `src/test`), though `spring-boot-starter-test` 
 
 For large images the author runs with `MAVEN_OPTS="-Xms2048m -Xmx8192m"`.
 
+## Git
+
+Commit directly to `master`. Don't create branches.
+
 Run from the repo root, including when running the jar: `WebController` reads `main.css` and `main.js` from `src/main/resources/static/...` relative to the working directory and inlines them into each page. Elsewhere, pages still return 200 but have no JS or CSS. The files are re-read on every request, so edits to them show up on browser refresh without a restart.
 
 ## Architecture
