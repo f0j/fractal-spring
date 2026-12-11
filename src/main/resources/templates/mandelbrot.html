@@ -27,6 +27,11 @@
                 <label>amp:&nbsp;<input type="number" id="amplify" th:value="${defaultAmplify}" min="0" th:max="${maxAmplify}" step="0.1" required autocomplete="off" /></label>
             </td>
             <td><button id="apply" onclick="applyPalette()">apply</button></td>
+            <td title="Save the view and palette on screen to a JSON file, or load one saved earlier.">
+                <button id="save-state" onclick="saveState()" disabled>save</button>
+                &nbsp;<button id="load-state" onclick="chooseStateFile()">load</button>
+                <input type="file" id="state-file" accept=".json,application/json" hidden />
+            </td>
         </tr>
     </table>
 </div>

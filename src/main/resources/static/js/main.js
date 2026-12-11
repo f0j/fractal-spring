@@ -18,6 +18,8 @@ const _exportStatus = document.getElementById("export-status");
 const _colourPicker = document.getElementById("colour");
 const _shiftInput = document.getElementById("shift");
 const _amplifyInput = document.getElementById("amplify");
+const _saveStateButton = document.getElementById("save-state");
+const _stateFile = document.getElementById("state-file");
 const _title = document.title;
 const _origCursor = _scene && _scene.style.cursor;
 let _subscribed = false;
@@ -315,7 +317,7 @@ function toggleMoveCursor() {
 // Moving and zooming are relative to the current coordinates, which are unknown until the server sends the first state.
 function setNavigation() {
     const disabled = _minRe === null;
-    for (const control of [_zoomIn, _zoomOut, _move]) {
+    for (const control of [_zoomIn, _zoomOut, _move, _saveStateButton]) {
         if (control) {
             control.disabled = disabled;
         }
@@ -401,6 +403,139 @@ function saveBlob(blob, filename) {
     link.download = filename;
     link.click();
     URL.revokeObjectURL(link.href);
+}
+
+// e.g. "-shift-20-amp1.5"; pages without the shift or amp input have no suffix.
+function paletteSuffix(shift, amplify) {
+    return (shift !== null ? "-shift" + shift : "") + (amplify !== null ? "-amp" + amplify : "");
+}
+
+// The version of the saved state's format, to be raised when it changes incompatibly.
+const STATE_VERSION = 1;
+
+// Saves the view and palette of the image on screen as <name>-<viewId>[-shift<n>][-amp<n>].json.
+// Every value is a string, as received from the server, so no precision is lost however long the number.
+function saveState() {
+    if (_minRe === null) {
+        return;
+    }
+
+    const state = {
+        version: STATE_VERSION,
+        fractal: fractalName(),
+        re: _minRe,
+        im: _minIm,
+        zoom: _zoomed,
+        colour: _colour,
+        shift: _shift,
+        amplify: _amplify,
+        // For reference only: a load renders at the current canvas size (see CONSTRAINTS.md).
+        width: String(_scene.width),
+        height: String(_scene.height),
+        viewId: _viewId,
+        saved: new Date().toISOString()
+    };
+    const blob = new Blob([JSON.stringify(state, null, 2) + "\n"], { type: "application/json" });
+    saveBlob(blob, fractalName() + "-" + _viewId + paletteSuffix(_shift, _amplify) + ".json");
+}
+
+function chooseStateFile() {
+    // Cleared so that choosing the same file again still fires "change".
+    _stateFile.value = "";
+    _stateFile.click();
+}
+
+if (_stateFile) {
+    _stateFile.addEventListener("change", async function() {
+        const file = _stateFile.files[0];
+        if (!file) {
+            return;
+        }
+
+        try {
+            loadState(JSON.parse(await file.text()));
+        } catch (e) {
+            console.log("loadState", e);
+            alert("Could not load " + file.name + ": " + e.message);
+        }
+    });
+}
+
+// A non-empty string that cannot break the comma-delimited protocol. Numbers are refused, not converted:
+// JSON.parse has already rounded them to doubles.
+function stateField(state, name) {
+    const value = state[name];
+    if (typeof value !== "string" || value === "" || value.includes(DELIM)) {
+        throw new Error("\"" + name + "\" must be a non-empty string without commas");
+    }
+
+    return value;
+}
+
+// Renders the saved view in the saved palette at the current canvas size. The server validates the numbers.
+// Throws, changing nothing, when the file is not a state saved from this fractal's page.
+function loadState(state) {
+    if (state === null || typeof state !== "object") {
+        throw new Error("not a saved state");
+    }
+
+    if (state.version !== STATE_VERSION) {
+        throw new Error("unsupported version " + state.version + ", expected " + STATE_VERSION);
+    }
+
+    if (state.fractal !== fractalName()) {
+        throw new Error("saved from " + state.fractal + ", not " + fractalName());
+    }
+
+    const re = stateField(state, "re");
+    const im = stateField(state, "im");
+    const zoom = stateField(state, "zoom");
+
+    // Each palette value is only read when this page has its input.
+    const colour = _colourPicker ? stateField(state, "colour") : null;
+    if (colour !== null && !/^#[0-9a-fA-F]{6}$/.test(colour)) {
+        throw new Error("\"colour\" must be #rrggbb");
+    }
+
+    const numbers = [];
+    if (_shiftInput) {
+        numbers.push([_shiftInput, stateField(state, "shift")]);
+    }
+
+    if (_amplifyInput) {
+        numbers.push([_amplifyInput, stateField(state, "amplify")]);
+    }
+
+    // The inputs' own min, max and step decide, as when applying by hand. On failure they get their values back.
+    for (const [input, value] of numbers) {
+        const previous = input.value;
+        input.value = value;
+        const valid = input.checkValidity();
+        input.value = previous;
+        if (!valid) {
+            throw new Error("\"" + input.id + "\" " + value + " is out of range or off-step");
+        }
+    }
+
+    if (_colourPicker) {
+        _colourPicker.value = colour.toLowerCase();
+        _colour = _colourPicker.value;
+    }
+
+    for (const [input, value] of numbers) {
+        input.value = value;
+    }
+
+    if (_shiftInput) {
+        _shift = numberValue(_shiftInput);
+    }
+
+    if (_amplifyInput) {
+        _amplify = numberValue(_amplifyInput);
+    }
+
+    markPending();
+    generate("view" + DELIM + re + DELIM + im + DELIM + zoom);
 }
 
 // PNG is lossless, and each pixel was painted as an exact 1x1 rect, so the file matches the server's output.
@@ -522,10 +657,9 @@ async function saveExport(job) {
         const canvas = new OffscreenCanvas(job.width, job.height);
         canvas.getContext("2d").putImageData(job.image, 0, 0);
         const blob = await canvas.convertToBlob({ type: "image/png" });
-        // e.g. mandelbrot-<viewId>-1920x1080-shift-20-amplify1.5.png; pages without these inputs have no suffix.
-        const shift = job.shift !== null ? "-shift" + job.shift : "";
-        const amplify = job.amplify !== null ? "-amp" + job.amplify : "";
-        const filename = fractalName() + "-" + job.viewId + "-" + job.width + "x" + job.height + shift + amplify + ".png";
+        // e.g. mandelbrot-<viewId>-1920x1080-shift-20-amp1.5.png
+        const filename = fractalName() + "-" + job.viewId + "-" + job.width + "x" + job.height +
+            paletteSuffix(job.shift, job.amplify) + ".png";
         saveBlob(blob, filename);
         endExport("saved " + filename + " in " + formatSeconds((Date.now() - job.started) / 1000));
     } catch (e) {

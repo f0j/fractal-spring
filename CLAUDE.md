@@ -43,6 +43,8 @@ The server keeps no view state. The client stores the origin and zoom from the l
 
 The "download at size" export in `main.js` renders the current view at any size up to that limit. It uses its own WebSocket and an off-screen `ImageData`, so the on-screen canvas and controls are unaffected. It shows progress in the menu and the tab title, then saves `<name>-<viewId>-<width>x<height>.png`. `viewId` is a short SHA-256 of the view's coordinates, logged by `AbstractStreamHandler` next to them.
 
+"save" and "load" (Mandelbrot page only) write and read a JSON file holding the view on screen and its applied palette (`version`, `fractal`, `re`, `im`, `zoom`, `colour`, `shift`, `amplify`, plus `width`, `height`, `viewId` and `saved` for reference). Every value is a string, passed through unchanged, so precision is never lost in the browser (see `CONSTRAINTS.md`). A load renders at the current canvas size using the existing `view` request. Raise `STATE_VERSION` in `main.js` when the format changes incompatibly.
+
 ### WebSocket protocol
 
 Comma-delimited text, encoded and parsed by hand on both sides (`Statics`, `AbstractStreamHandler`, `AbstractFractalMaster.getEncodedState`, `main.js`), so change them together.
