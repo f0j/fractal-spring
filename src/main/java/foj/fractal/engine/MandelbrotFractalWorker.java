@@ -11,7 +11,8 @@ import static foj.fractal.engine.Statics.encodePixel;
 
 public class MandelbrotFractalWorker extends AbstractFractalWorker {
 
-    private static final int MAX_ITERATIONS_INT = 500;
+    static final int MAX_ITERATIONS_INT = 500;
+
     private static final double MAX_ITERATIONS_DBL = MAX_ITERATIONS_INT;
     private static final double MAX_VALUE = 10.0;
 
@@ -44,6 +45,7 @@ public class MandelbrotFractalWorker extends AbstractFractalWorker {
         }
 
         publisher.publish(builder.toString());
+        params.columnDone();
     }
 
     final String mandelbrot(
@@ -74,6 +76,7 @@ public class MandelbrotFractalWorker extends AbstractFractalWorker {
         final int red = colorScheme.red(it / MAX_ITERATIONS_DBL);
         final int green = colorScheme.green(it / MAX_ITERATIONS_DBL);
         final int blue = colorScheme.blue(it / MAX_ITERATIONS_DBL);
+        params.countIterations(it);
         final String encoded = encodePixel(xpx, ypx, red, green, blue);
 
 //        {
