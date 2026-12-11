@@ -25,6 +25,10 @@ public class Statics {
     public final static int DEFAULT_SHIFT = 0;
     // A shift can move any iteration count from one end of the palette to the other, in either direction.
     public final static int MAX_SHIFT = MandelbrotFractalWorker.MAX_ITERATIONS_INT;
+    public final static String AMPLIFY_NAME = "amplify";
+    public final static double DEFAULT_AMPLIFY = 1.0;
+    // An amplify of MAX_AMPLIFY moves any shifted iteration count of 1 or more to the top of the palette.
+    public final static double MAX_AMPLIFY = MandelbrotFractalWorker.MAX_ITERATIONS_INT;
 
     public static String encodePixel(
             final int xpx,

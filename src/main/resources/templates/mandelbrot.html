@@ -19,12 +19,14 @@
             <td><label><input type="checkbox" id="move" onclick="toggleMoveCursor()" disabled />center on click</label></td>
             <td>
                 <label>colour:&nbsp;<input type="color" id="colour" th:value="${defaultColour}" autocomplete="off" /></label>
-                &nbsp;<button id="apply-colour" onclick="applyColour()">apply colour</button>
             </td>
             <td title="Added to each pixel's iteration count before it picks a colour.">
-                <label>shift:&nbsp;<input type="number" id="shift" th:value="${defaultShift}" th:min="${-maxShift}" th:max="${maxShift}" step="1" required autocomplete="off" /></label>
-                &nbsp;<button id="apply-shift" onclick="applyShift()">apply shift</button>
+                <label>shift:&nbsp;<input type="number" id="shift" th:value="${defaultShift}" th:min="${-maxShift}" th:max="${maxShift}" step="10" required autocomplete="off" /></label>
             </td>
+            <td title="Multiplies each pixel's shifted iteration count before it picks a colour.">
+                <label>amp:&nbsp;<input type="number" id="amplify" th:value="${defaultAmplify}" min="0" th:max="${maxAmplify}" step="0.1" required autocomplete="off" /></label>
+            </td>
+            <td><button id="apply" onclick="applyPalette()">apply</button></td>
         </tr>
     </table>
 </div>

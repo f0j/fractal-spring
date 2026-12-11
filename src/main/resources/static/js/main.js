@@ -17,6 +17,7 @@ const _exportProgress = document.getElementById("export-progress");
 const _exportStatus = document.getElementById("export-status");
 const _colourPicker = document.getElementById("colour");
 const _shiftInput = document.getElementById("shift");
+const _amplifyInput = document.getElementById("amplify");
 const _title = document.title;
 const _origCursor = _scene && _scene.style.cursor;
 let _subscribed = false;
@@ -29,7 +30,7 @@ let _maxIm = null;
 let _zoomed = null;
 let _viewId = null;
 let _exportJob = null;
-// The colour sent with every render and export. Only "apply colour" changes it, so picking alone renders nothing.
+// The colour sent with every render and export. Only "apply" changes it, so picking alone renders nothing.
 let _colour = null;
 
 if (_colourPicker) {
@@ -38,7 +39,7 @@ if (_colourPicker) {
     _colour = _colourPicker.value;
 }
 
-// The shift sent with every render and export. Only "apply shift" changes it, like the colour.
+// The shift sent with every render and export. Only "apply" changes it, like the colour.
 let _shift = null;
 
 if (_shiftInput) {
@@ -46,10 +47,19 @@ if (_shiftInput) {
     _shift = _shiftInput.value;
 }
 
-// The applied colour and shift, for every render and export. Pages without these inputs send neither.
+// The amplify sent with every render and export. Only "apply" changes it, like the shift.
+let _amplify = null;
+
+if (_amplifyInput) {
+    _amplifyInput.value = _amplifyInput.defaultValue;
+    _amplify = String(Number(_amplifyInput.value));
+}
+
+// The applied colour, shift and amplify, for every render and export. Pages without these inputs send none.
 function paletteParams() {
     return (_colour ? DELIM + "colour" + DELIM + _colour : "") +
-        (_shift !== null ? DELIM + "shift" + DELIM + _shift : "");
+        (_shift !== null ? DELIM + "shift" + DELIM + _shift : "") +
+        (_amplify !== null ? DELIM + "amplify" + DELIM + _amplify : "");
 }
 
 // Re-renders the view on screen, or the starting view when nothing has been rendered yet.
@@ -57,19 +67,80 @@ function rerender() {
     generate(_minRe === null ? "" : "view" + DELIM + _minRe + DELIM + _minIm + DELIM + _zoomed);
 }
 
-function applyColour() {
-    _colour = _colourPicker.value;
-    rerender();
+// The apply button gets the "pending" class (a coloured border) while any of its inputs differs from the applied value.
+const _applyButton = document.getElementById("apply");
+
+// The input's value in the same form as the applied value; an empty number input never matches.
+function numberValue(input) {
+    return input.value === "" ? null : String(Number(input.value));
 }
 
-// Out of range, empty or fractional values are refused with the browser's own message.
-function applyShift() {
-    if (!_shiftInput.reportValidity()) {
+function markPending() {
+    if (!_applyButton) {
         return;
     }
 
-    _shift = String(Number(_shiftInput.value));
+    const pending = (_colourPicker && _colourPicker.value !== _colour) ||
+        (_shiftInput && numberValue(_shiftInput) !== _shift) ||
+        (_amplifyInput && numberValue(_amplifyInput) !== _amplify);
+    _applyButton.classList.toggle("pending", Boolean(pending));
+}
+
+for (const input of [_colourPicker, _shiftInput, _amplifyInput]) {
+    if (input) {
+        input.addEventListener("input", markPending);
+    }
+}
+
+// Applies the colour, shift and amp together and renders once. An out of range, empty or off-step shift or amp
+// is refused with the browser's own message, and then nothing is applied.
+function applyPalette() {
+    for (const input of [_shiftInput, _amplifyInput]) {
+        if (input && !input.reportValidity()) {
+            return;
+        }
+    }
+
+    if (_colourPicker) {
+        _colour = _colourPicker.value;
+    }
+
+    if (_shiftInput) {
+        _shift = numberValue(_shiftInput);
+    }
+
+    if (_amplifyInput) {
+        _amplify = numberValue(_amplifyInput);
+    }
+
+    markPending();
     rerender();
+}
+
+// The mouse wheel over the input changes its value by one step, within min and max, without scrolling the page.
+// Browsers differ here: some ignore the wheel, others use it only while the input has focus. Like typing, it
+// renders nothing until "apply" is pressed.
+function stepOnWheel(input) {
+    input.addEventListener("wheel", function(e) {
+        if (e.deltaY === 0) {
+            return;
+        }
+
+        e.preventDefault();
+        if (e.deltaY < 0) {
+            input.stepUp();
+        } else {
+            input.stepDown();
+        }
+        // stepUp() and stepDown() fire no input event.
+        markPending();
+    }, { passive: false });
+}
+
+for (const input of [_shiftInput, _amplifyInput]) {
+    if (input) {
+        stepOnWheel(input);
+    }
 }
 
 function generate(state) {
@@ -375,13 +446,14 @@ function exportImage() {
         image: new ImageData(width, height),
         viewId: null,
         shift: _shift, // captured now, so applying another shift during the export does not rename the file
+        amplify: _amplify, // likewise
         started: Date.now(),
         firstPixel: null,
         done: false,
         timer: null,
         socket: new WebSocket(_url)
     };
-    // The colour and shift are captured with the coordinates, so the file matches the image on screen.
+    // The colour, shift and amplify are captured with the coordinates, so the file matches the image on screen.
     const request = width + DELIM + height + DELIM + "view" + DELIM + _minRe + DELIM + _minIm + DELIM + _zoomed + paletteParams();
 
     _exportJob = job;
@@ -450,9 +522,10 @@ async function saveExport(job) {
         const canvas = new OffscreenCanvas(job.width, job.height);
         canvas.getContext("2d").putImageData(job.image, 0, 0);
         const blob = await canvas.convertToBlob({ type: "image/png" });
-        // e.g. mandelbrot-<viewId>-1920x1080-shift-20.png; pages without a shift input have no suffix.
+        // e.g. mandelbrot-<viewId>-1920x1080-shift-20-amplify1.5.png; pages without these inputs have no suffix.
         const shift = job.shift !== null ? "-shift" + job.shift : "";
-        const filename = fractalName() + "-" + job.viewId + "-" + job.width + "x" + job.height + shift + ".png";
+        const amplify = job.amplify !== null ? "-amp" + job.amplify : "";
+        const filename = fractalName() + "-" + job.viewId + "-" + job.width + "x" + job.height + shift + amplify + ".png";
         saveBlob(blob, filename);
         endExport("saved " + filename + " in " + formatSeconds((Date.now() - job.started) / 1000));
     } catch (e) {

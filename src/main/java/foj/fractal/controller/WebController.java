@@ -9,9 +9,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static foj.fractal.engine.Statics.DEFAULT_AMPLIFY;
 import static foj.fractal.engine.Statics.DEFAULT_COLOUR;
 import static foj.fractal.engine.Statics.DEFAULT_SHIFT;
 import static foj.fractal.engine.Statics.MAX_SHIFT;
+import static foj.fractal.engine.Statics.MAX_AMPLIFY;
 import static foj.fractal.engine.Statics.MAX_HEIGHT;
 import static foj.fractal.engine.Statics.MAX_WIDTH;
 
@@ -108,6 +110,8 @@ public class WebController {
         model.addAttribute("defaultColour", DEFAULT_COLOUR);
         model.addAttribute("defaultShift", DEFAULT_SHIFT);
         model.addAttribute("maxShift", MAX_SHIFT);
+        model.addAttribute("defaultAmplify", DEFAULT_AMPLIFY);
+        model.addAttribute("maxAmplify", MAX_AMPLIFY);
         return "mandelbrot";
     }
 

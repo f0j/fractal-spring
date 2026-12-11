@@ -48,7 +48,8 @@ public class MandelbrotFractalHandler extends AbstractStreamHandler {
                     getWidth(split),
                     getHeight(split),
                     getColour(payload, split),
-                    getShift(payload, split));
+                    getShift(payload, split),
+                    getAmplify(payload, split));
 
             checkMoveParams(payload, split, context);
             checkZoomInParams(payload, split, context);
@@ -102,6 +103,18 @@ public class MandelbrotFractalHandler extends AbstractStreamHandler {
 
         final String shift = getParam(payload, split, SHIFT_NAME);
         return shift == null ? DEFAULT_SHIFT : Integer.parseInt(shift);
+    }
+
+    /**
+     * @return the number following "amplify" in the request, or {@link foj.fractal.engine.Statics#DEFAULT_AMPLIFY}
+     * @throws NumberFormatException when it is not a number
+     */
+    private double getAmplify(
+            final String payload,
+            final String[] split) {
+
+        final String amplify = getParam(payload, split, AMPLIFY_NAME);
+        return amplify == null ? DEFAULT_AMPLIFY : Double.parseDouble(amplify);
     }
 
     /**

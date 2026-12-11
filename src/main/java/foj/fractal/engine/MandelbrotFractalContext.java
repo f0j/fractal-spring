@@ -21,6 +21,8 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
     protected final ColorScheme colorScheme;
     // Added to each pixel's iteration count before it picks a colour.
     protected final int shift;
+    // Multiplies each pixel's shifted iteration count before it picks a colour.
+    protected final double amplify;
 
     // Pixels per iteration count ("it" in the worker), filled by every column's worker at once.
     private final Map<Integer, Integer> iterationCounts = new ConcurrentHashMap<>();
@@ -29,19 +31,27 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
     /**
      * @param colour "#rrggbb" of the points that escape quickly; the palette is derived from it
      * @param shift added to each pixel's iteration count before it picks a colour, from -MAX_SHIFT to MAX_SHIFT
-     * @throws IllegalArgumentException when the colour is not in that format or the shift is out of range
+     * @param amplify multiplies each pixel's shifted iteration count before it picks a colour, from 0 to MAX_AMPLIFY
+     * @throws IllegalArgumentException when the colour is not in that format or the shift or amplify is out of range
      */
     public MandelbrotFractalContext(
             final int width,
             final int height,
             final String colour,
-            final int shift) {
+            final int shift,
+            final double amplify) {
 
         if (Math.abs(shift) > Statics.MAX_SHIFT) {
             throw new IllegalArgumentException("bad shift: " + shift);
         }
 
+        // Also refuses NaN.
+        if (!(amplify >= 0 && amplify <= Statics.MAX_AMPLIFY)) {
+            throw new IllegalArgumentException("bad amplify: " + amplify);
+        }
+
         this.shift = shift;
+        this.amplify = amplify;
         this.width = width;
         this.height = height;
         this.columnsLeft = new AtomicInteger(width);
@@ -69,7 +79,7 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
 
     @Override
     public String describe() {
-        return super.describe() + ", colour=" + colour + ", shift=" + shift;
+        return super.describe() + ", colour=" + colour + ", shift=" + shift + ", amplify=" + amplify;
     }
 
     /**

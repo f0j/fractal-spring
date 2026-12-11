@@ -72,14 +72,22 @@ public class MandelbrotFractalWorker extends AbstractFractalWorker {
             abs = DoubleComplex.absolute(z);
         }
 
-        // Kept within [0,MAX_ITERATIONS_INT], the range the palette covers.
-        final int shifted = Math.max(0, Math.min(it + params.shift, MAX_ITERATIONS_INT));
+        final double amplified;
+        if (it < MAX_ITERATIONS_INT) {
+            // Kept within [0,MAX_ITERATIONS_INT], the range the palette covers.
+            final int shifted = Math.max(0, Math.min(it + params.shift, MAX_ITERATIONS_INT));
+
+            // Applied after the shift, and kept within the same range.
+            amplified = Math.min(shifted * params.amplify, MAX_ITERATIONS_DBL);
+        } else {
+            amplified = it;
+        }
 
         final ColorScheme colorScheme = params.colorScheme;
-        final int red = colorScheme.red(shifted / MAX_ITERATIONS_DBL);
-        final int green = colorScheme.green(shifted / MAX_ITERATIONS_DBL);
-        final int blue = colorScheme.blue(shifted / MAX_ITERATIONS_DBL);
-        params.countIterations(it);
+        final int red = colorScheme.red(amplified / MAX_ITERATIONS_DBL);
+        final int green = colorScheme.green(amplified / MAX_ITERATIONS_DBL);
+        final int blue = colorScheme.blue(amplified / MAX_ITERATIONS_DBL);
+        params.countIterations((int) amplified);
         final String encoded = encodePixel(xpx, ypx, red, green, blue);
 
 //        {

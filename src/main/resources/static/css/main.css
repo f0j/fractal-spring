@@ -54,6 +54,15 @@ div#menu label:has(input:disabled) {
     color: GrayText;
 }
 
+/* Green while the colour, shift or amp input differs from the image on screen (see markPending in main.js) */
+div#menu button#apply {
+    border: 5px solid ButtonBorder;
+}
+
+div#menu button#apply.pending {
+    border-color: darkolivegreen;
+}
+
 div#menu input[type=number] {
     width: 5em;
 }
