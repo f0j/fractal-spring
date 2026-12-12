@@ -33,6 +33,11 @@ const _saveStateButton = document.getElementById("save-state");
 const _stateFile = document.getElementById("state-file");
 const _title = document.title;
 const _origCursor = _scene && _scene.style.cursor;
+// The on-screen image in memory, always the canvas's size. Pixels are written here as they arrive, in any order and any
+// number per message, and reach the canvas together, at most once per frame (see requestDraw).
+let _image = null;
+// The pending requestAnimationFrame id, or null when the canvas is up to date with _image.
+let _drawRequest = null;
 let _stream = false;
 let _progress = 0;
 let _minRe = null;
@@ -234,37 +239,70 @@ function generate(state) {
             _render.firstPixel = Date.now();
         }
 
-        // FORMAT: xpx,ypx,#rrggbb,[every 3]...
+        // FORMAT: xpx,ypx,rrggbb,[every 3]...
         const pixels = msg.data.split(DELIM);
 
         // if (pixels[0] === "0") {
         //     console.log(msg.data);
         // }
 
+        const data = _image.data;
+        const width = _image.width;
         let count = 0;
         for (let i = 0; i < pixels.length; i = i + 3) {
             const xpx = parseInt(pixels[i]);
             // Last split is always ','
-            if (xpx >= 0 && xpx < _scene.width) { // || xpx === 0 // _scene.width - 1
+            if (xpx >= 0 && xpx < width) { // || xpx === 0 // _scene.width - 1
                 // const ypx = parseInt(pixels[i + 1]);
-                // const colour = pixels[i + 2]; // already in a form fillStyle accepts
+                // const colour = pixels[i + 2];
 
                 // if (ypx === 0) {
                 //     console.info(i + '=' + xpx + '/' + ypx + '/' + colour);
                 // }
 
-                // requestAnimationFrame(() => {
-                _scene2d.fillStyle = pixels[i + 2]; // already in a form fillStyle accepts
-                _scene2d.fillRect(xpx, parseInt(pixels[i + 1]), 1, 1);
-                // });
+                // Only writes to memory: nothing is drawn until requestDraw or drawImage below.
+                writePixel(data, width, xpx, parseInt(pixels[i + 1]), pixels[i + 2]);
 
                 count++;
             }
         }
 
         _progress += count;
+        if (_progress >= _scene.width * _scene.height) {
+            // Not left to the next frame: a background tab has none, and "download" reads the canvas.
+            drawImage();
+        } else {
+            requestDraw();
+        }
         setProgress();
     }
+}
+
+// Writes one "rrggbb" pixel into an ImageData's data: 4 bytes per pixel (red, green, blue, alpha), row by row.
+function writePixel(data, width, xpx, ypx, colour) {
+    const offset = (ypx * width + xpx) * 4;
+    const rgb = parseInt(colour, 16);
+    data[offset] = rgb >> 16;
+    data[offset + 1] = (rgb >> 8) & 0xff;
+    data[offset + 2] = rgb & 0xff;
+    data[offset + 3] = 255;
+}
+
+// Draws _image on the next frame. Further calls before that frame do nothing, as that one draw covers their pixels too.
+function requestDraw() {
+    if (_drawRequest === null) {
+        _drawRequest = requestAnimationFrame(drawImage);
+    }
+}
+
+// Copies the whole of _image to the canvas now, in one call, replacing any pending draw.
+function drawImage() {
+    if (_drawRequest !== null) {
+        cancelAnimationFrame(_drawRequest);
+        _drawRequest = null;
+    }
+
+    _scene2d.putImageData(_image, 0, 0);
 }
 
 // Closes the current render's socket, if any. One still connecting is closed too, so it never starts a render.
@@ -287,13 +325,19 @@ function setCanvasDimensions() {
         const height = window.innerHeight - _reservedHeight;
 
         // Resizing the canvas will clear it so only resize when there is a change of canvas size to reduce flicker effect.
-        if (_scene.width !== width || _scene.height !== height) {
+        if (!_image || _scene.width !== width || _scene.height !== height) {
             _scene.width = width;
             _scene.height = height;
 
             // When resizing, set the canvas to a dark grey instead of the default black when transparency is turned off
             _scene2d.fillStyle = BACKGROUND;
             _scene2d.fillRect(0, 0, _scene.width, _scene.height);
+
+            // Starts as that same grey. Kept between renders of the same size, so a new image replaces the old one gradually.
+            // An ImageData cannot be empty, but a window can (e.g. a tab opened in the background).
+            _image = _scene.width > 0 && _scene.height > 0
+                ? _scene2d.getImageData(0, 0, _scene.width, _scene.height)
+                : null;
         }
     }
 }
@@ -646,7 +690,7 @@ function loadState(state) {
     generate("view" + DELIM + re + DELIM + im + DELIM + zoom);
 }
 
-// PNG is lossless, and each pixel was painted as an exact 1x1 rect, so the file matches the server's output.
+// PNG is lossless, and putImageData copies opaque pixels exactly, so the file matches the server's output.
 function download() {
     const name = fractalName();
     // The id matches a server log entry holding the coordinates and zoom. Pages without coordinates have no id.
@@ -731,17 +775,12 @@ function exportImage() {
             job.firstPixel = Date.now();
         }
 
-        // FORMAT: xpx,ypx,#rrggbb,[every 3]...
+        // FORMAT: xpx,ypx,rrggbb,[every 3]...
         const pixels = msg.data.split(DELIM);
         const data = job.image.data;
         let count = 0;
         for (let i = 0; i + 2 < pixels.length; i = i + 3) {
-            const offset = (parseInt(pixels[i + 1]) * width + parseInt(pixels[i])) * 4;
-            const rgb = parseInt(pixels[i + 2].substring(1), 16);
-            data[offset] = rgb >> 16;
-            data[offset + 1] = (rgb >> 8) & 0xff;
-            data[offset + 2] = rgb & 0xff;
-            data[offset + 3] = 255;
+            writePixel(data, width, parseInt(pixels[i]), parseInt(pixels[i + 1]), pixels[i + 2]);
             count++;
         }
 

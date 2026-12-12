@@ -30,13 +30,13 @@ public class Statics {
     // An amplify of MAX_AMPLIFY moves any shifted iteration count of 1 or more to the top of the palette.
     public final static double MAX_AMPLIFY = MandelbrotFractalWorker.MAX_ITERATIONS_INT;
 
-    // "#rrggbb"
-    public final static int ENCODED_COLOUR_LENGTH = 7;
+    // "rrggbb"
+    public final static int ENCODED_COLOUR_LENGTH = 6;
 
     private final static HexFormat HEX = HexFormat.of();
 
     /**
-     * Encodes a pixel as "x,y,#rrggbb,". The client hands the colour to the canvas fillStyle as is.
+     * Encodes a pixel as "x,y,rrggbb,". The client decodes it in writePixel (main.js).
      */
     public static String encodePixel(
             final int xpx,
@@ -48,7 +48,6 @@ public class Statics {
         final StringBuilder sb = new StringBuilder(24);
         sb.append(xpx).append(FIELD_DELIM);
         sb.append(ypx).append(FIELD_DELIM);
-        sb.append('#');
         HEX.toHexDigits(sb, (byte) red);
         HEX.toHexDigits(sb, (byte) green);
         HEX.toHexDigits(sb, (byte) blue);
