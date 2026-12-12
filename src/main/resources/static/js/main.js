@@ -1,6 +1,7 @@
 // _url set above
 
 const DELIM = ",";
+const DELIM_CODE = DELIM.charCodeAt(0);
 const BACKGROUND = "#444444";
 const HEADER_FOOTER_HEIGHT = 100;
 
@@ -239,35 +240,8 @@ function generate(state) {
             _render.firstPixel = Date.now();
         }
 
-        // FORMAT: xpx,ypx,rrggbb,[every 3]...
-        const pixels = msg.data.split(DELIM);
-
-        // if (pixels[0] === "0") {
-        //     console.log(msg.data);
-        // }
-
-        const data = _image.data;
-        const width = _image.width;
-        let count = 0;
-        for (let i = 0; i < pixels.length; i = i + 3) {
-            const xpx = parseInt(pixels[i]);
-            // Last split is always ','
-            if (xpx >= 0 && xpx < width) { // || xpx === 0 // _scene.width - 1
-                // const ypx = parseInt(pixels[i + 1]);
-                // const colour = pixels[i + 2];
-
-                // if (ypx === 0) {
-                //     console.info(i + '=' + xpx + '/' + ypx + '/' + colour);
-                // }
-
-                // Only writes to memory: nothing is drawn until requestDraw or drawImage below.
-                writePixel(data, width, xpx, parseInt(pixels[i + 1]), pixels[i + 2]);
-
-                count++;
-            }
-        }
-
-        _progress += count;
+        // Only writes to memory: nothing is drawn until requestDraw or drawImage below.
+        _progress += readPixels(msg.data, _image);
         if (_progress >= _scene.width * _scene.height) {
             // Not left to the next frame: a background tab has none, and "download" reads the canvas.
             drawImage();
@@ -278,14 +252,53 @@ function generate(state) {
     }
 }
 
-// Writes one "rrggbb" pixel into an ImageData's data: 4 bytes per pixel (red, green, blue, alpha), row by row.
-function writePixel(data, width, xpx, ypx, colour) {
-    const offset = (ypx * width + xpx) * 4;
-    const rgb = parseInt(colour, 16);
-    data[offset] = rgb >> 16;
-    data[offset + 1] = (rgb >> 8) & 0xff;
-    data[offset + 2] = rgb & 0xff;
-    data[offset + 3] = 255;
+// Writes a message's pixels into an ImageData and returns how many there were.
+// FORMAT: xpx,ypx,rrggbb,[repeated]... with xpx and ypx in decimal and rrggbb in lowercase hex.
+// Reads the text once, one character at a time, building each number as its digits go by. Splitting it instead would
+// create three strings per pixel, used once and thrown away.
+function readPixels(text, image) {
+    const data = image.data;
+    const width = image.width;
+    let count = 0;
+    let field = 0; // the field being read: 0 is xpx, 1 is ypx, 2 is rrggbb
+    let value = 0; // that field's value so far
+    let xpx = 0;
+    let ypx = 0;
+
+    for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        if (code !== DELIM_CODE) {
+            if (field < 2) {
+                value = value * 10 + code - 48; // "0" is 48
+            } else {
+                value = value * 16 + (code < 58 ? code - 48 : code - 87); // "9" is 57, and "a" (97) is worth 10
+            }
+            continue;
+        }
+
+        // A delimiter ends the field.
+        if (field === 0) {
+            xpx = value;
+            field = 1;
+        } else if (field === 1) {
+            ypx = value;
+            field = 2;
+        } else {
+            if (xpx < width) {
+                // 4 bytes per pixel (red, green, blue, alpha), row by row.
+                const offset = (ypx * width + xpx) * 4;
+                data[offset] = value >> 16;
+                data[offset + 1] = (value >> 8) & 0xff;
+                data[offset + 2] = value & 0xff;
+                data[offset + 3] = 255;
+                count++;
+            }
+            field = 0;
+        }
+        value = 0;
+    }
+
+    return count;
 }
 
 // Draws _image on the next frame. Further calls before that frame do nothing, as that one draw covers their pixels too.
@@ -775,16 +788,7 @@ function exportImage() {
             job.firstPixel = Date.now();
         }
 
-        // FORMAT: xpx,ypx,rrggbb,[every 3]...
-        const pixels = msg.data.split(DELIM);
-        const data = job.image.data;
-        let count = 0;
-        for (let i = 0; i + 2 < pixels.length; i = i + 3) {
-            writePixel(data, width, parseInt(pixels[i]), parseInt(pixels[i + 1]), pixels[i + 2]);
-            count++;
-        }
-
-        job.received += count;
+        job.received += readPixels(msg.data, job.image);
         if (job.received >= job.total) {
             job.done = true;
             job.socket.close();

@@ -36,7 +36,7 @@ public class Statics {
     private final static HexFormat HEX = HexFormat.of();
 
     /**
-     * Encodes a pixel as "x,y,rrggbb,". The client decodes it in writePixel (main.js).
+     * Encodes a pixel as "x,y,rrggbb,". The client decodes it in readPixels (main.js), which expects lowercase hex.
      */
     public static String encodePixel(
             final int xpx,
