@@ -220,7 +220,7 @@ function generate(state) {
                 if (fields[1] === "too-large") {
                     failRenderProgress("too large: the maximum is " + fields[2] + " x " + fields[3]);
                     stopStream();
-                } else if (fields[1] !== "closed" && fields[1] !== "pong") {
+                } else if (fields[1] !== "closed" && fields[1] !== "pong" && fields[1] !== "started") {
                     failRenderProgress("failed: " + fields[1]);
                     stopStream();
                 }
@@ -234,7 +234,7 @@ function generate(state) {
             _render.firstPixel = Date.now();
         }
 
-        // FORMAT: xpx,ypx,r10,g10,b10,[every 5]...
+        // FORMAT: xpx,ypx,#rrggbb,[every 3]...
         const pixels = msg.data.split(DELIM);
 
         // if (pixels[0] === "0") {
@@ -242,23 +242,20 @@ function generate(state) {
         // }
 
         let count = 0;
-        for (let i = 0; i < pixels.length; i = i + 5) {
+        for (let i = 0; i < pixels.length; i = i + 3) {
             const xpx = parseInt(pixels[i]);
             // Last split is always ','
             if (xpx >= 0 && xpx < _scene.width) { // || xpx === 0 // _scene.width - 1
-                const ypx = parseInt(pixels[i + 1]);
-                const red = parseInt(pixels[i + 2]);
-                const green = parseInt(pixels[i + 3]);
-                const blue = parseInt(pixels[i + 4]);
-                const colour = '#' + toHex(red) + toHex(green) + toHex(blue);
+                // const ypx = parseInt(pixels[i + 1]);
+                // const colour = pixels[i + 2]; // already in a form fillStyle accepts
 
                 // if (ypx === 0) {
                 //     console.info(i + '=' + xpx + '/' + ypx + '/' + colour);
                 // }
 
                 // requestAnimationFrame(() => {
-                _scene2d.fillStyle = colour;
-                _scene2d.fillRect(xpx, ypx, 1, 1);
+                _scene2d.fillStyle = pixels[i + 2]; // already in a form fillStyle accepts
+                _scene2d.fillRect(xpx, parseInt(pixels[i + 1]), 1, 1);
                 // });
 
                 count++;
@@ -268,11 +265,6 @@ function generate(state) {
         _progress += count;
         setProgress();
     }
-}
-
-// Two hex digits per channel, so channels below 16 still form a valid colour.
-function toHex(channel) {
-    return channel.toString(16).padStart(2, '0');
 }
 
 // Closes the current render's socket, if any. One still connecting is closed too, so it never starts a render.
@@ -739,15 +731,16 @@ function exportImage() {
             job.firstPixel = Date.now();
         }
 
-        // FORMAT: xpx,ypx,r10,g10,b10,[every 5]...
+        // FORMAT: xpx,ypx,#rrggbb,[every 3]...
         const pixels = msg.data.split(DELIM);
         const data = job.image.data;
         let count = 0;
-        for (let i = 0; i + 4 < pixels.length; i = i + 5) {
+        for (let i = 0; i + 2 < pixels.length; i = i + 3) {
             const offset = (parseInt(pixels[i + 1]) * width + parseInt(pixels[i])) * 4;
-            data[offset] = parseInt(pixels[i + 2]);
-            data[offset + 1] = parseInt(pixels[i + 3]);
-            data[offset + 2] = parseInt(pixels[i + 4]);
+            const rgb = parseInt(pixels[i + 2].substring(1), 16);
+            data[offset] = rgb >> 16;
+            data[offset + 1] = (rgb >> 8) & 0xff;
+            data[offset + 2] = rgb & 0xff;
             data[offset + 3] = 255;
             count++;
         }

@@ -50,7 +50,7 @@ The "download at size" export in `main.js` renders the current view at any size 
 Comma-delimited text, encoded and parsed by hand on both sides (`Statics`, `AbstractStreamHandler`, `AbstractFractalMaster.getEncodedState`, `main.js`), so change them together.
 
 - Client to server: `width,height,` followed by nothing, `move,shiftX,shiftY,re,im,zoom`, `two-zoom-in,re,im,zoom`, `two-zoom-out,re,im,zoom` or `view,re,im,zoom` (the given view at the requested size, used by the export). Also `,close` and `,ping`.
-- Server to client: a leading comma marks a control message (`,state,minRe,minIm,maxRe,maxIm,zoom,viewId,`, `,too-large,maxWidth,maxHeight`, `,bad-size`, `,error`, ...). Anything else is pixel data, as repeating `x,y,r,g,b,` groups.
+- Server to client: a leading comma marks a control message (`,state,minRe,minIm,maxRe,maxIm,zoom,viewId,`, `,too-large,maxWidth,maxHeight`, `,bad-size`, `,error`, ...). Anything else is pixel data, as repeating `x,y,#rrggbb,` groups. The colour goes to the canvas `fillStyle` unparsed.
 
 The client closes the socket once it has received `width * height` pixels.
 

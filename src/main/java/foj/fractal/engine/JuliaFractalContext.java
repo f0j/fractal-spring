@@ -21,12 +21,9 @@ public class JuliaFractalContext extends AbstractFractalContext {
         final int widthSize = String.valueOf(width).length();
         final int heightSize = String.valueOf(height).length();
         final int delimSize = FIELD_DELIM.length();
-        final int colorSize = String.valueOf(ColorScheme.MAX_COLOR).length();
         this.maxEncodedPixelLength =
                 widthSize + delimSize +
                         heightSize + delimSize +
-                        colorSize + delimSize +
-                        colorSize + delimSize +
-                        colorSize + delimSize;
+                        Statics.ENCODED_COLOUR_LENGTH + delimSize;
     }
 }
