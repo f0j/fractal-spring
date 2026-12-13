@@ -2,6 +2,7 @@ package foj.fractal.handler;
 
 import foj.fractal.engine.MandelbrotFractalContext;
 import foj.fractal.engine.MandelbrotFractalMaster;
+import foj.fractal.engine.MandelbrotMode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.reactive.socket.WebSocketSession;
@@ -56,6 +57,7 @@ public class MandelbrotFractalHandler extends AbstractStreamHandler {
                     getColour(payload, split),
                     getShift(payload, split),
                     getAmplify(payload, split),
+                    getMode(payload, split),
                     logIterationCounts);
 
             checkMoveParams(payload, split, context);
@@ -122,6 +124,18 @@ public class MandelbrotFractalHandler extends AbstractStreamHandler {
 
         final String amplify = getParam(payload, split, AMPLIFY_NAME);
         return amplify == null ? DEFAULT_AMPLIFY : Double.parseDouble(amplify);
+    }
+
+    /**
+     * @return the mode following "mode" in the request, or {@link foj.fractal.engine.Statics#DEFAULT_MODE}
+     * @throws IllegalArgumentException when no mode has that name
+     */
+    private MandelbrotMode getMode(
+            final String payload,
+            final String[] split) {
+
+        final String mode = getParam(payload, split, MODE_NAME);
+        return mode == null ? DEFAULT_MODE : MandelbrotMode.fromWireName(mode);
     }
 
     /**

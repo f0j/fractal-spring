@@ -37,17 +37,22 @@ public class MandelbrotFractalWorker extends AbstractFractalWorker {
     public void work() {
         final int size = xpxs.length;
         final StringBuilder builder = new StringBuilder(size * params.maxEncodedPixelLength);
-        for (int i = 0; i < size; i++) {
-            final int xpx = xpxs[i];
-            final int ypx = ypxs[i];
-            mandelbrot(builder, xpx, ypx);
+        // Chosen once per column, not per pixel, so each mode's loop stays as simple for the JIT as the original.
+        switch (params.mode) {
+            case DOUBLE_COMPLEX -> {
+                for (int i = 0; i < size; i++) {
+                    final int xpx = xpxs[i];
+                    final int ypx = ypxs[i];
+                    mandelbrotDoubleComplex(builder, xpx, ypx);
+                }
+            }
         }
 
         publisher.publish(builder.toString());
         params.columnDone();
     }
 
-    final void mandelbrot(
+    final void mandelbrotDoubleComplex(
             final StringBuilder builder,
             final int xpx,
             final int ypx) {

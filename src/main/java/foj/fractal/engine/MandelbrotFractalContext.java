@@ -23,6 +23,8 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
     protected final int shift;
     // Multiplies each pixel's shifted iteration count before it picks a colour.
     protected final double amplify;
+    // How the worker represents complex numbers while it iterates.
+    protected final MandelbrotMode mode;
 
     // Whether to fill iterationCounts and log it; off by default, since every pixel updates the same shared map.
     private final boolean logIterationCounts;
@@ -34,6 +36,7 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
      * @param colour "#rrggbb" of the points that escape quickly; the palette is derived from it
      * @param shift added to each pixel's iteration count before it picks a colour, from -MAX_SHIFT to MAX_SHIFT
      * @param amplify multiplies each pixel's shifted iteration count before it picks a colour, from 0 to MAX_AMPLIFY
+     * @param mode how the worker represents complex numbers while it iterates
      * @param logIterationCounts whether to count pixels per iteration count and log them once every column is done
      * @throws IllegalArgumentException when the colour is not in that format or the shift or amplify is out of range
      */
@@ -43,6 +46,7 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
             final String colour,
             final int shift,
             final double amplify,
+            final MandelbrotMode mode,
             final boolean logIterationCounts) {
 
         if (Math.abs(shift) > Statics.MAX_SHIFT) {
@@ -56,6 +60,7 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
 
         this.shift = shift;
         this.amplify = amplify;
+        this.mode = mode;
         this.logIterationCounts = logIterationCounts;
         this.width = width;
         this.height = height;
@@ -81,7 +86,7 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
 
     @Override
     public String describe() {
-        return super.describe() + ", colour=" + colour + ", shift=" + shift + ", amplify=" + amplify;
+        return super.describe() + ", colour=" + colour + ", shift=" + shift + ", amplify=" + amplify + ", mode=" + mode.wireName();
     }
 
     /**

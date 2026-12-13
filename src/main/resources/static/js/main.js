@@ -82,6 +82,13 @@ function paletteParams() {
         (_amplify !== null ? DELIM + "amplify" + DELIM + _amplify : "");
 }
 
+// The checked "mode" radio (Mandelbrot page only), i.e. how the server represents complex numbers, for every render
+// and export. Read when each request is built, so choosing one renders nothing. Pages without the radios send none.
+function modeParam() {
+    const mode = document.querySelector("input[name=\"mode\"]:checked");
+    return mode ? DELIM + "mode" + DELIM + mode.value : "";
+}
+
 // Re-renders the view on screen, or the starting view when nothing has been rendered yet.
 function rerender() {
     generate(_minRe === null ? "" : "view" + DELIM + _minRe + DELIM + _minIm + DELIM + _zoomed);
@@ -184,7 +191,7 @@ function generate(state) {
             return;
         }
 
-        stream.send(_scene.width + DELIM + _scene.height + DELIM + state + paletteParams());
+        stream.send(_scene.width + DELIM + _scene.height + DELIM + state + paletteParams() + modeParam());
     }
 
     stream.onclose = function(msg) {
@@ -759,8 +766,9 @@ function exportImage() {
         timer: null,
         socket: new WebSocket(_url)
     };
-    // The colour, shift and amplify are captured with the coordinates, so the file matches the image on screen.
-    const request = width + DELIM + height + DELIM + "view" + DELIM + _minRe + DELIM + _minIm + DELIM + _zoomed + paletteParams();
+    // The colour, shift, amplify and mode are captured with the coordinates, so the file matches the image on screen.
+    const request = width + DELIM + height + DELIM + "view" + DELIM + _minRe + DELIM + _minIm + DELIM + _zoomed +
+        paletteParams() + modeParam();
 
     _exportJob = job;
     setNavigation();
