@@ -16,7 +16,8 @@ Replace the WebSocket with plain HTTP:
 
 **Status:** done. The application now runs on the JDK's own server alone, on port 8080, and Spring, WebFlux and the
 WebSocket are gone. Commit `9c02c85` is the last one with both versions side by side, for comparing them again or going
-back. Everything below was written before the removal, so "today", "both paths" and port 8081 refer to that commit.
+back. Everything below was written before the removal, so "today", "both paths" and port 8081 refer to that commit. Maven was removed
+afterwards as well, so the commands below that use it only work there.
 
 "Implementation notes" near the end has the final results, what the analysis missed, and what to know before going
 further or back. The sections before it are the analysis as written before that; their numbers come from prototypes in a

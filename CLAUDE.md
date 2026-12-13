@@ -4,27 +4,38 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-fojFractal: a Java web app that computes complex fractals on the server and streams them over plain HTTP to a browser canvas. It uses nothing but the JDK (its own `HttpServer`): no framework, no dependencies, no database, no frontend build.
+fojFractal: a Java web app that computes complex fractals on the server and streams them over plain HTTP to a browser canvas. It uses nothing but the JDK (its own `HttpServer`): no framework, no dependencies, no build tool, no database, no frontend build.
 
 It used to be a Spring WebFlux app that sent pixels as text over a WebSocket. Commit `9c02c85` is the last one with both, side by side. `2026-12-13_1256-transport-analysis.md` explains the change, with measurements.
 
 ## Commands
 
-Requires JDK 21+ (virtual threads). If the default `java` is older, set `JAVA_HOME` (e.g. to a JDK under `~/.jdks/`) and use its `java` below.
+Requires JDK 25 (22 is the minimum, for running several source files directly). If the default `java` is older, use the full path of a newer one, e.g. under `~/.jdks/`. An older one fails with "package foj.fractal.engine does not exist" or similar.
+
+There is no build tool and no build step. From the repo root:
 
 ```
-./mvnw package                                          # build target/fractal-0.0.1-SNAPSHOT.jar
-java -jar target/fractal-0.0.1-SNAPSHOT.jar             # serve at http://localhost:8080
-java -Dfractal.port=8081 -jar target/fractal-...jar     # on another port
-./mvnw compile                                          # enough for the next line
-java -cp target/classes foj.fractal.jdk.JdkServer       # serve without building the jar
+java src/main/java/foj/fractal/jdk/JdkServer.java                       # compile in memory and serve at http://localhost:8080
+java -Dfractal.port=8081 src/main/java/foj/fractal/jdk/JdkServer.java   # on another port
 ```
 
-There are no tests (no `src/test`) and no test dependencies. No linter is configured.
+To hand the application to someone as a single file, which runs from any directory:
+
+```
+javac -d build --source-path src/main/java src/main/java/foj/fractal/jdk/JdkServer.java
+jar --create --file fractal.jar --main-class foj.fractal.jdk.JdkServer -C build . -C src/main/resources .
+java -jar fractal.jar
+```
+
+Both only compile the classes that `JdkServer` uses, directly or not. To check every file: `javac -d build $(find src/main/java -name '*.java')`.
+
+`out/` is IntelliJ IDEA's output directory, so keep the jar's classes out of it. `README.md` has the IDE setup.
+
+There are no tests. No linter is configured.
 
 No heap settings are needed: the largest image (15360 x 15360) renders with `-Xmx256m`.
 
-Run from the repo root, pages, JS and CSS are read from `src/main/resources/jdk` on every request, so edits show up on browser refresh without a restart. Anywhere else, they come from the classpath. Java changes need a build and a restart. Don't run `./mvnw clean` or `compile` under a server started from `target/classes`: it loads classes as it needs them.
+Run from the repo root, pages, JS and CSS are read from `src/main/resources/jdk` on every request, so edits show up on browser refresh without a restart. Anywhere else, they come from the jar. Java changes need a restart.
 
 ## Git
 
