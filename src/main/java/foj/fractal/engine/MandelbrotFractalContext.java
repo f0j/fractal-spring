@@ -24,6 +24,8 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
     // Multiplies each pixel's shifted iteration count before it picks a colour.
     protected final double amplify;
 
+    // Whether to fill iterationCounts and log it; off by default, since every pixel updates the same shared map.
+    private final boolean logIterationCounts;
     // Pixels per iteration count ("it" in the worker), filled by every column's worker at once.
     private final Map<Integer, Integer> iterationCounts = new ConcurrentHashMap<>();
     private final AtomicInteger columnsLeft;
@@ -32,6 +34,7 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
      * @param colour "#rrggbb" of the points that escape quickly; the palette is derived from it
      * @param shift added to each pixel's iteration count before it picks a colour, from -MAX_SHIFT to MAX_SHIFT
      * @param amplify multiplies each pixel's shifted iteration count before it picks a colour, from 0 to MAX_AMPLIFY
+     * @param logIterationCounts whether to count pixels per iteration count and log them once every column is done
      * @throws IllegalArgumentException when the colour is not in that format or the shift or amplify is out of range
      */
     public MandelbrotFractalContext(
@@ -39,7 +42,8 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
             final int height,
             final String colour,
             final int shift,
-            final double amplify) {
+            final double amplify,
+            final boolean logIterationCounts) {
 
         if (Math.abs(shift) > Statics.MAX_SHIFT) {
             throw new IllegalArgumentException("bad shift: " + shift);
@@ -52,6 +56,7 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
 
         this.shift = shift;
         this.amplify = amplify;
+        this.logIterationCounts = logIterationCounts;
         this.width = width;
         this.height = height;
         this.columnsLeft = new AtomicInteger(width);
@@ -80,17 +85,19 @@ public class MandelbrotFractalContext extends AbstractFractalContext {
     }
 
     /**
-     * Counts one pixel that took the given number of iterations.
+     * Counts one pixel that took the given number of iterations, when iteration counts are logged.
      */
     void countIterations(final int it) {
-        iterationCounts.merge(it, 1, Integer::sum);
+        if (logIterationCounts) {
+            iterationCounts.merge(it, 1, Integer::sum);
+        }
     }
 
     /**
-     * Called once per column after it is published; the last column logs the iteration counts.
+     * Called once per column after it is published; the last column logs the iteration counts, when enabled.
      */
     void columnDone() {
-        if (columnsLeft.decrementAndGet() == 0) {
+        if (logIterationCounts && columnsLeft.decrementAndGet() == 0) {
             logIterationCounts();
         }
     }

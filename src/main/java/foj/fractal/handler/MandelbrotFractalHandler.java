@@ -21,6 +21,12 @@ public class MandelbrotFractalHandler extends AbstractStreamHandler {
 
     private final Logger log = LoggerFactory.getLogger(MandelbrotFractalHandler.class);
     private final ExecutorService executorService = Executors.newFixedThreadPool(THREAD_COUNT); // shutdown on kill
+    // From fractal.log-iteration-counts in application.properties.
+    private final boolean logIterationCounts;
+
+    public MandelbrotFractalHandler(final boolean logIterationCounts) {
+        this.logIterationCounts = logIterationCounts;
+    }
 
     protected String process(
             final WebSocketSession session,
@@ -49,7 +55,8 @@ public class MandelbrotFractalHandler extends AbstractStreamHandler {
                     getHeight(split),
                     getColour(payload, split),
                     getShift(payload, split),
-                    getAmplify(payload, split));
+                    getAmplify(payload, split),
+                    logIterationCounts);
 
             checkMoveParams(payload, split, context);
             checkZoomInParams(payload, split, context);
