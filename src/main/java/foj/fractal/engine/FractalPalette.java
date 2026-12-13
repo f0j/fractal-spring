@@ -1,7 +1,7 @@
 package foj.fractal.engine;
 
 /**
- * Turns iteration counts into colours, the same ones as the workers that send text.
+ * Turns iteration counts into colours.
  */
 public class FractalPalette {
 
@@ -34,7 +34,7 @@ public class FractalPalette {
         for (int it = 0; it <= maxIterations; it++) {
             final double amplified;
             if (it < maxIterations) {
-                // Both kept within [0,maxIterations], the range the colours cover, as in MandelbrotFractalWorker.
+                // Both kept within [0,maxIterations], the range the colours cover.
                 final int shifted = Math.max(0, Math.min(it + shift, maxIterations));
                 amplified = Math.min(shifted * amplify, maxIterations);
             } else {

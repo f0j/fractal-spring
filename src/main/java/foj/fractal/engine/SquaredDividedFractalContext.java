@@ -1,7 +1,5 @@
 package foj.fractal.engine;
 
-import static foj.fractal.engine.Statics.FIELD_DELIM;
-
 public class SquaredDividedFractalContext extends AbstractFractalContext {
 
     protected final DoubleComplex constant;
@@ -17,13 +15,5 @@ public class SquaredDividedFractalContext extends AbstractFractalContext {
         this.zoom = 1.0;
         this.range = 4.0;
         this.constant = new DoubleComplex(0.1, -0.129);
-
-        final int widthSize = String.valueOf(width).length();
-        final int heightSize = String.valueOf(height).length();
-        final int delimSize = FIELD_DELIM.length();
-        this.maxEncodedPixelLength =
-                widthSize + delimSize +
-                        heightSize + delimSize +
-                        Statics.ENCODED_COLOUR_LENGTH + delimSize;
     }
 }

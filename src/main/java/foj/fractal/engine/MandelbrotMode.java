@@ -1,7 +1,7 @@
 package foj.fractal.engine;
 
 /**
- * How {@link MandelbrotFractalWorker} represents complex numbers while it iterates, chosen per request with the "mode"
+ * How complex numbers are represented while counting iterations, chosen per request with the "mode"
  * radio on the Mandelbrot page, so that representations can be compared on the same view.
  */
 public enum MandelbrotMode {

@@ -1,4 +1,4 @@
-// The parts of static/js/main.js that these pages use, with the WebSocket replaced by one HTTP request per render.
+// Shared by every page except the home page. Each render is one HTTP request.
 // _name and _format set by the page
 
 const BACKGROUND = "#444444";
@@ -561,8 +561,7 @@ function paletteSuffix(shift, amplify) {
     return (shift !== null ? "-shift" + shift : "") + (amplify !== null ? "-amp" + amplify : "");
 }
 
-// The version of the saved state's format, to be raised when it changes incompatibly. The same format as the WebSocket
-// version's, so files can be exchanged.
+// The version of the saved state's format, to be raised when it changes incompatibly.
 const STATE_VERSION = 1;
 
 // Saves the view and palette of the image on screen as <name>-<viewId>[-shift<n>][-amp<n>].json.
@@ -613,12 +612,11 @@ if (_stateFile) {
     });
 }
 
-// A non-empty string. Numbers are refused, not converted: JSON.parse has already rounded them to doubles. Commas are
-// refused as well, as in the WebSocket version, so a file that loads in one loads in the other.
+// A non-empty string. Numbers are refused, not converted: JSON.parse has already rounded them to doubles.
 function stateField(state, name) {
     const value = state[name];
-    if (typeof value !== "string" || value === "" || value.includes(",")) {
-        throw new Error("\"" + name + "\" must be a non-empty string without commas");
+    if (typeof value !== "string" || value === "") {
+        throw new Error("\"" + name + "\" must be a non-empty string");
     }
 
     return value;

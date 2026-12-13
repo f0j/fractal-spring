@@ -14,8 +14,11 @@ Replace the WebSocket with plain HTTP:
 - **Framework:** keep Spring and WebFlux. Three HTTP servers were equally fast, so speed is no reason to change.
   Having fewer dependencies is one; see "Further JDK-only details", which revises this point.
 
-**Status:** implemented on the JDK's own server, next to the WebSocket version, for every page. Whether to keep it is not
-decided. "Implementation notes" near the end has the final results, what the analysis missed, and what to know before going
+**Status:** done. The application now runs on the JDK's own server alone, on port 8080, and Spring, WebFlux and the
+WebSocket are gone. Commit `9c02c85` is the last one with both versions side by side, for comparing them again or going
+back. Everything below was written before the removal, so "today", "both paths" and port 8081 refer to that commit.
+
+"Implementation notes" near the end has the final results, what the analysis missed, and what to know before going
 further or back. The sections before it are the analysis as written before that; their numbers come from prototypes in a
 scratch copy of the app.
 

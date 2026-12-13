@@ -9,7 +9,7 @@ import foj.fractal.engine.FractalPalette;
 import foj.fractal.engine.FractalRenderer;
 import foj.fractal.engine.JuliaFractalContext;
 import foj.fractal.engine.JuliaFractalRenderer;
-import foj.fractal.engine.MandelbrotViewContext;
+import foj.fractal.engine.MandelbrotFractalContext;
 import foj.fractal.engine.MultipliedExponentFractalContext;
 import foj.fractal.engine.MultipliedExponentFractalRenderer;
 import foj.fractal.engine.SquaredDividedFractalContext;
@@ -38,16 +38,15 @@ import static foj.fractal.engine.Statics.MAX_WIDTH;
 import static foj.fractal.engine.Statics.THREAD_COUNT;
 
 /**
- * Serves fractals over plain HTTP with the JDK's own server. This package and {@code engine/} use nothing but the JDK here,
- * so it also runs without Spring: {@code java -cp target/classes foj.fractal.jdk.JdkServer}.
+ * Serves fractals over plain HTTP with the JDK's own server. The whole application uses nothing but the JDK.
  *
  * <p>Each request has its own virtual thread, which mostly waits: for columns to be rendered, or for the client to read.
  * Rendering keeps a CPU busy, so it happens on a fixed pool of platform threads instead.
  */
 public class JdkServer {
 
-    public static final String PORT_PROPERTY = "fractal.jdk-port";
-    public static final int DEFAULT_PORT = 8081;
+    public static final String PORT_PROPERTY = "fractal.port";
+    public static final int DEFAULT_PORT = 8080;
 
     private static final String HTML = "text/html; charset=utf-8";
 
@@ -95,7 +94,7 @@ public class JdkServer {
         endpoints("mandelbrot", new FractalEndpoints<>(
                 renderPool,
                 MandelbrotParams::palette,
-                MandelbrotViewContext::new,
+                MandelbrotFractalContext::new,
                 MandelbrotParams::renderer));
     }
 
@@ -138,16 +137,7 @@ public class JdkServer {
 
     public void start() {
         server.start();
-        LOG.log(Level.INFO, "JDK server started on http://localhost:" + server.getAddress().getPort());
-    }
-
-    /**
-     * Stops at once, cutting off any render in progress.
-     */
-    public void stop() {
-        server.stop(0);
-        requestThreads.shutdownNow();
-        renderPool.shutdownNow();
+        LOG.log(Level.INFO, "Started on http://localhost:" + server.getAddress().getPort());
     }
 
     /**

@@ -1,7 +1,7 @@
 package foj.fractal.engine;
 
 /**
- * z^2 + c/z, starting from the pixel's point. Same counts as {@link SquaredDividedFractalWorker}.
+ * z^2 + c/z, starting from the pixel's point.
  */
 public class SquaredDividedFractalRenderer extends FractalRenderer {
 
@@ -25,7 +25,7 @@ public class SquaredDividedFractalRenderer extends FractalRenderer {
         int it = 0;
         for (; it < MAX_ITERATIONS && abs <= MAX_VALUE; it++) {
             // c/z: multiplying top and bottom by z's conjugate (zRe - zIm*i) leaves a real number below,
-            // zRe*zRe + zIm*zIm. At z = 0 this is NaN, which ends the loop, as it does in the worker.
+            // zRe*zRe + zIm*zIm. At z = 0 this is NaN, which ends the loop.
             final double denominator = zRe * zRe + zIm * zIm;
             final double dividedRe = (cRe * zRe + cIm * zIm) / denominator;
             final double dividedIm = (cIm * zRe - cRe * zIm) / denominator;

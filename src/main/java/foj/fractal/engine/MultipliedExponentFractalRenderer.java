@@ -1,7 +1,7 @@
 package foj.fractal.engine;
 
 /**
- * c * e^z, starting from the pixel's point. Same counts as {@link MultipliedExponentFractalWorker}.
+ * c * e^z, starting from the pixel's point.
  */
 public class MultipliedExponentFractalRenderer extends FractalRenderer {
 

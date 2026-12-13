@@ -3,7 +3,7 @@ package foj.fractal.engine;
 import java.util.Random;
 
 /**
- * The same random colours as {@link RandomPixelWorker}, as 3 bytes per pixel (red, green, blue) instead of text.
+ * Random colours, as 3 bytes per pixel (red, green, blue).
  */
 public class RandomPixelColumnRenderer {
 

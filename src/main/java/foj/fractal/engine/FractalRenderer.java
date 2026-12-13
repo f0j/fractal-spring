@@ -5,8 +5,8 @@ import static foj.fractal.engine.Statics.shortSha256;
 /**
  * Renders any part of a fractal's view as iteration counts. A fractal only adds its formula, in {@link #iterations}.
  *
- * <p>Each formula gives the same counts as its {@code *Worker}, which sends text, but holds complex numbers as two
- * {@code double}s, so its loop allocates nothing (see {@link MandelbrotFractalWorker#mandelbrotPrimitive}).
+ * <p>The formulas hold each complex number as two {@code double}s, its real and imaginary parts, instead of a
+ * {@link DoubleComplex}, so their loops allocate nothing. {@link MandelbrotFractalRenderer} explains the arithmetic.
  */
 public abstract class FractalRenderer {
 
@@ -25,7 +25,7 @@ public abstract class FractalRenderer {
     /**
      * The view rendered, as strings: the client sends them back unchanged, so no precision is lost (see CONSTRAINTS.md).
      *
-     * @param id the same short hash as {@link AbstractFractalMaster#getViewId()} gives for the same view
+     * @param id short hash of the description; names the downloaded image and keys the server log entry
      */
     public record View(
             String minRe,
@@ -60,8 +60,8 @@ public abstract class FractalRenderer {
         return new View(
                 String.valueOf(context.origRe),
                 String.valueOf(context.origIm),
-                String.valueOf(re(context.width)),
-                String.valueOf(im(context.height)),
+                String.valueOf(context.re(context.width)),
+                String.valueOf(context.im(context.height)),
                 String.valueOf(context.zoom),
                 shortSha256(description),
                 description);
@@ -72,9 +72,9 @@ public abstract class FractalRenderer {
      */
     public byte[] renderColumn(final int xpx) {
         final byte[] column = new byte[context.height * BYTES_PER_COUNT];
-        final double re = re(xpx);
+        final double re = context.re(xpx);
         for (int ypx = 0; ypx < context.height; ypx++) {
-            final int it = iterations(re, im(ypx));
+            final int it = iterations(re, context.im(ypx));
             column[ypx * BYTES_PER_COUNT] = (byte) it;
             column[ypx * BYTES_PER_COUNT + 1] = (byte) (it >> 8);
         }
@@ -89,16 +89,6 @@ public abstract class FractalRenderer {
             final int xpx,
             final int ypx) {
 
-        return iterations(re(xpx), im(ypx));
-    }
-
-    // Both use the same arithmetic as AbstractFractalWorker.translateDouble, which returns a DoubleComplex.
-
-    private double re(final int xpx) {
-        return context.origRe + (context.range * context.zoom * (xpx / (double) context.width));
-    }
-
-    private double im(final int ypx) {
-        return context.origIm + (context.range * context.zoom * (ypx / (double) context.height));
+        return iterations(context.re(xpx), context.im(ypx));
     }
 }

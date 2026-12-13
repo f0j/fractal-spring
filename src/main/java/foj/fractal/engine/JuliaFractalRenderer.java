@@ -1,7 +1,7 @@
 package foj.fractal.engine;
 
 /**
- * z^2 + c, starting from the pixel's point. Same counts as {@link JuliaFractalWorker}.
+ * z^2 + c, starting from the pixel's point.
  */
 public class JuliaFractalRenderer extends FractalRenderer {
 

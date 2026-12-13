@@ -6,7 +6,7 @@ import foj.fractal.engine.FractalRenderer;
 import foj.fractal.engine.MandelbrotDoubleComplexFractalRenderer;
 import foj.fractal.engine.MandelbrotFractalRenderer;
 import foj.fractal.engine.MandelbrotMode;
-import foj.fractal.engine.MandelbrotViewContext;
+import foj.fractal.engine.MandelbrotFractalContext;
 
 import static foj.fractal.engine.Statics.AMPLIFY_NAME;
 import static foj.fractal.engine.Statics.COLOUR_NAME;
@@ -58,7 +58,7 @@ class MandelbrotParams {
     }
 
     static FractalRenderer renderer(
-            final MandelbrotViewContext context,
+            final MandelbrotFractalContext context,
             final Query query) {
 
         final MandelbrotMode mode;

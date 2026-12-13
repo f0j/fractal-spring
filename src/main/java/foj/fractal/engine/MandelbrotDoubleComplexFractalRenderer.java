@@ -6,7 +6,7 @@ package foj.fractal.engine;
  */
 public class MandelbrotDoubleComplexFractalRenderer extends FractalRenderer {
 
-    public MandelbrotDoubleComplexFractalRenderer(final MandelbrotViewContext context) {
+    public MandelbrotDoubleComplexFractalRenderer(final MandelbrotFractalContext context) {
         super(context);
     }
 

@@ -7,27 +7,26 @@ Size and precision limits that matter if render parameters (coordinates, zoom, s
 
 - The client can carry arbitrarily large or precise values, as long as it keeps them as strings and never does
   arithmetic on them. It already does this for coordinates and zoom.
-- The tightest limit is on the server: Reactor Netty rejects incoming WebSocket frames over 64 KB by default.
+- The tightest limit is on the server: the JDK's `HttpServer` accepts about 384 KB of request headers, including the URL.
 - For saving and loading, a URL fragment holds hundreds to thousands of digits comfortably. Beyond that, a PNG text
   chunk or a JSON file has no practical limit.
 
-## WebSocket
+## HTTP requests
 
-### Browser (`WebSocket.send`)
+Every parameter travels in the URL of a `GET` request.
 
-- The WebSocket standard sets no maximum message size.
-- `send()` queues the data, and `bufferedAmount` reports how much is still waiting. A browser may close the
-  connection if that queue overflows, but its limits are far above anything parameters need. Firefox, for example,
-  defaults to a 2 GB maximum message (`network.websocket.max-message-size`).
+### Browser (`fetch`)
 
-### Server (Spring WebFlux on Reactor Netty)
+- The standards set no maximum URL length. Chrome's is about 2 MB, above the server's.
 
-- Reactor Netty's default `maxFramePayloadLength` is **65536 bytes (64 KB)** per incoming frame. Larger messages
-  from the client fail.
-- The app does not configure this today (no `RequestUpgradeStrategy` or `WebSocketService` bean in `WebConfig`).
-- To raise it, register a `ReactorNettyRequestUpgradeStrategy` built with
-  `WebsocketServerSpec.builder().maxFramePayloadLength(...)`.
-- Even the default allows tens of thousands of digits per message.
+### Server (the JDK's `HttpServer`)
+
+- The request line and headers together are limited to **393216 bytes (384 KB)** by default. Beyond that, the server drops
+  the connection without an answer. Measured: a coordinate of 380,000 digits is accepted, one of 400,000 is not.
+- To raise it, start Java with `-Dsun.net.httpserver.maxReqHeaderSize=<bytes>`.
+- The view comes back in response headers, where browsers have limits of their own (Chrome's should be 256 KB for all the headers
+  together; not measured). That only starts to matter once the server sends more digits than a `double` has.
+- A `POST` body has none of these limits, if parameters ever outgrow the URL.
 
 ## Numbers in JavaScript
 
@@ -42,19 +41,15 @@ Size and precision limits that matter if render parameters (coordinates, zoom, s
 
 ### Coordinates and zoom are already precision-safe
 
-- `_minRe`, `_minIm`, `_maxRe`, `_maxIm` and `_zoomed` are the raw strings from splitting the `state` message
-  (`main.js:182-186`).
-- They are displayed as received, and sent back verbatim in the move, zoom, apply and export requests. Nothing
-  parses them into numbers.
-- The one exception is the display fallback `_zoomed = 1.0` when it is empty.
+- `_view` holds the raw strings from the `View-*` response headers (`readView`).
+- They are displayed as received, and sent back verbatim in the move, zoom, re-render and export requests (`viewParams`).
+  Nothing parses them into numbers.
 
 ### Shift and amp are not
 
 - Both are normalised with `String(Number(...))`, which rounds to a double.
 - Both use `<input type="number">`, whose `min`, `max` and `step` validation is done with doubles.
-- The pending-edit cue (`markPending`) compares values in that same `String(Number(...))` form.
-- To support large or high-precision values, they would need text inputs with custom validation, and a different
-  comparison for the cue.
+- To support large or high-precision values, they would need text inputs with custom validation.
 
 ## Storage for saving and loading a render
 

@@ -1,5 +1,8 @@
 # Back-end performance analysis
 
+**Outdated in part:** this describes the Spring and WebSocket version, removed since. See
+`2026-12-13_1256-transport-analysis.md`. Topics 1 and 10 and the notes on precision and zoom depth still apply.
+
 2026-12-13. Ten topics about the performance of the Java back-end (`engine/`, `handler/`, config), each with what the
 code does now and what is worth discussing or measuring.
 

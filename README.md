@@ -16,23 +16,25 @@ Download Java JDK to build and execute the code. For example, https://www.azul.c
 
 Unzip and note location. Mine looks like: `C:\Users\FOJ\Downloads\zulu21-ca-jdk21-win_x64\zulu21-ca-jdk21-win_x64`
 
-You'll need to start a terminal by pressing `Windows` + `R`, then typing `cmd` and then `Enter`. Then, running three commands:
+You'll need to start a terminal by pressing `Windows` + `R`, then typing `cmd` and then `Enter`. Then, running four commands:
 
 1) Change directory to the root of the project.
 2) Temporarily set an environment variable so the application knows where to find the Java JDK. This variable will reset once you close the terminal.
-3) Build and start the local server.
+3) Build the application.
+4) Start the local server.
 
 Mine look like (note the directories above; these will be different for you):
 
 1) `cd C:\Users\FOJ\Downloads\fractal-spring-master\fractal-spring-master`
 2) `set JAVA_HOME=C:\Users\FOJ\Downloads\zulu21-ca-jdk21-win_x64\zulu21-ca-jdk21-win_x64`
-3) `mvnw.cmd spring-boot:run`
+3) `mvnw.cmd package`
+4) `"%JAVA_HOME%\bin\java" -jar target\fractal-0.0.1-SNAPSHOT.jar`
 
 Your commands must be typed without error or else the application will fail to start.
 
-A prompt may ask you to give the Java JDK permission to access your network. The application requires the internet to download a few dependencies to build and run.
+A prompt may ask you to give the Java JDK permission to access your network. Building requires the internet the first time, to download the build tool (Maven). Running does not.
 
-If successful, you should see `[...] Started FractalApplication [...]` in the terminal.
+If successful, you should see `[...] Started on http://localhost:8080` in the terminal.
 
 With the server running locally, navigate to http://localhost:8080 in your browser to see the home page. From there, you can generate various complex fractals. A good place to start is the `Mandelbrot Set`.
 
@@ -46,12 +48,12 @@ The `zoom-in` and `zoom-out` buttons will zoom the image at the center of the cu
 
 The `center on click` checkbox enables clicking on the image to re-center the coordinates.
 
-To stop the server, open the terminal that is running the application and press `Ctrl` + `C` then answering `Y` to terminate the batch job. Alternatively, the application will also stop if you simply close the terminal.
+To stop the server, open the terminal that is running the application and press `Ctrl` + `C`. Alternatively, the application will also stop if you simply close the terminal.
 
 ## Troubleshooting
 
-Stopping the server while it is generating an image will not automatically end the process. Your computer may be busy until the image completes even if the browser is closed.
+If the server fails to start with `Address already in use`, another program (or another copy of this one) is using port 8080. Stop it, or pick another port by adding `-Dfractal.port=8081` before `-jar`, then navigate to http://localhost:8081 instead.
 
-If the server fails to stop, it may be that the browser is waiting for an image to complete. Closing the browser should solve the problem.
+Closing the browser while an image is being generated stops the work. Your computer may stay busy for a few more seconds.
 
 If the source code and Java JDK were downloaded as `zip` files, you can uninstall the application by simply deleting both folders and `zip` files. Nothing else was installed or configured on your machine.
