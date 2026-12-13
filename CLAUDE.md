@@ -19,7 +19,7 @@ Requires JDK 17+. If the default `java` is older, set `JAVA_HOME` (e.g. to a JDK
 
 There are currently no tests (no `src/test`), though `spring-boot-starter-test` and `reactor-test` are already dependencies. No linter is configured.
 
-For large images the author runs with `MAVEN_OPTS="-Xms2048m -Xmx8192m"`.
+`spring-boot:run` starts the app in its own JVM, so `MAVEN_OPTS` does not size it. Its heap comes from `spring-boot.run.jvmArguments` in `pom.xml` (`-Xms2g -Xmx16g`, enough for the largest render: a 15360 x 15360 image keeps up to ~4.5 GB live). Override it with `-Dspring-boot.run.jvmArguments="..."`. When running the jar, pass the same flags: `java -Xms2g -Xmx16g -jar target/fractal-0.0.1-SNAPSHOT.jar`.
 
 ## Git
 
@@ -39,7 +39,7 @@ Request flow for one image:
 
 The server keeps no view state. The client stores the origin and zoom from the last `state` message and sends them back for the next move or zoom. Closing the socket does not cancel queued work.
 
-`AbstractStreamHandler` rejects any request whose width or height is not positive or exceeds `Statics.MAX_WIDTH` / `Statics.MAX_HEIGHT` (7680 x 4320). `WebController` passes the same limits to the templates as the `max` of the export size inputs.
+`AbstractStreamHandler` rejects any request whose width or height is not positive or exceeds `Statics.MAX_WIDTH` / `Statics.MAX_HEIGHT` (15360 x 15360). `WebController` passes the same limits to the templates as the `max` of the export size inputs.
 
 The "download at size" export in `main.js` renders the current view at any size up to that limit. It uses its own WebSocket and an off-screen `ImageData`, so the on-screen canvas and controls are unaffected. It shows progress in the menu and the tab title, then saves `<name>-<viewId>-<width>x<height>.png`. `viewId` is a short SHA-256 of the view's coordinates, logged by `AbstractStreamHandler` next to them.
 
@@ -51,7 +51,7 @@ The "download at size" export in `main.js` renders the current view at any size 
 
 Comma-delimited text, encoded and parsed by hand on both sides (`Statics`, `AbstractStreamHandler`, `AbstractFractalMaster.getEncodedState`, `main.js`), so change them together.
 
-- Client to server: `width,height,` followed by nothing, `move,shiftX,shiftY,re,im,zoom`, `two-zoom-in,re,im,zoom`, `two-zoom-out,re,im,zoom` or `view,re,im,zoom` (the given view at the requested size, used by the export). The Mandelbrot page then appends `,colour,#rrggbb`, `,shift,n`, `,amplify,x` and `,mode,DoubleComplex` (or `Primitive`); each is optional and has a server default. `mode` picks how `MandelbrotFractalWorker` represents complex numbers (`MandelbrotMode`), so that representations can be compared on the same view. Also `,close` and `,ping`.
+- Client to server: `width,height,` followed by nothing, `move,shiftX,shiftY,re,im,zoom`, `two-zoom-in,re,im,zoom`, `two-zoom-out,re,im,zoom` or `view,re,im,zoom` (the given view at the requested size, used by the export). The Mandelbrot page then appends `,colour,#rrggbb`, `,shift,n`, `,amplify,x` and `,mode,Primitive` (or `DoubleComplex`); each is optional and has a server default (`Primitive` for the mode). `mode` picks how `MandelbrotFractalWorker` represents complex numbers (`MandelbrotMode`), so that representations can be compared on the same view. Also `,close` and `,ping`.
 - Server to client: a leading comma marks a control message (`,state,minRe,minIm,maxRe,maxIm,zoom,viewId,`, `,too-large,maxWidth,maxHeight`, `,bad-size`, `,error`, ...). Anything else is pixel data, as repeating `x,y,rrggbb,` groups. The client writes them to an in-memory `ImageData` (`_image`), in any order, and copies it to the canvas at most once per frame.
 
 The client closes the socket once it has received `width * height` pixels.
