@@ -25,13 +25,11 @@ public class JuliaFractalMaster extends AbstractFractalMaster {
 
     @Override
     AbstractFractalWorker getWorker(
-            final int[] xpxs,
-            final int[] ypxs,
+            final int xpx,
             final WorkPublisher publisher) {
 
         return new JuliaFractalWorker(
-                xpxs,
-                ypxs,
+                xpx,
                 context,
                 publisher);
     }

@@ -4,7 +4,6 @@ import static foj.fractal.engine.Statics.encodePixel;
 
 @SuppressWarnings({
         "ExtractMethodRecommender",
-        "UnnecessaryLocalVariable",
         "CommentedOutCode",
         "DuplicatedCode"
 })
@@ -16,40 +15,34 @@ public class MandelbrotFractalWorker extends AbstractFractalWorker {
     private static final double MAX_ITERATIONS_DBL = MAX_ITERATIONS_INT;
     private static final double MAX_VALUE = 10.0;
 
-    private final int[] xpxs;
-    private final int[] ypxs;
+    // The column this worker renders, from top to bottom.
+    private final int xpx;
     private final MandelbrotFractalContext params;
     private final WorkPublisher publisher;
 
     public MandelbrotFractalWorker(
-            final int[] xpxs,
-            final int[] ypxs,
+            final int xpx,
             final MandelbrotFractalContext params,
             final WorkPublisher publisher) {
 
-        this.xpxs = xpxs;
-        this.ypxs = ypxs;
+        this.xpx = xpx;
         this.params = params;
         this.publisher = publisher;
     }
 
     @Override
     public void work() {
-        final int size = xpxs.length;
+        final int size = params.height;
         final StringBuilder builder = new StringBuilder(size * params.maxEncodedPixelLength);
         // Chosen once per column, not per pixel, so each mode's loop stays as simple for the JIT as the original.
         switch (params.mode) {
             case DOUBLE_COMPLEX -> {
-                for (int i = 0; i < size; i++) {
-                    final int xpx = xpxs[i];
-                    final int ypx = ypxs[i];
+                for (int ypx = 0; ypx < size; ypx++) {
                     mandelbrotDoubleComplex(builder, xpx, ypx);
                 }
             }
             case PRIMITIVE -> {
-                for (int i = 0; i < size; i++) {
-                    final int xpx = xpxs[i];
-                    final int ypx = ypxs[i];
+                for (int ypx = 0; ypx < size; ypx++) {
                     mandelbrotPrimitive(builder, xpx, ypx);
                 }
             }

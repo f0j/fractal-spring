@@ -24,12 +24,10 @@ public class SquaredDividedFractalMaster extends AbstractFractalMaster {
 
     @Override
     AbstractFractalWorker getWorker(
-            final int[] xpxs,
-            final int[] ypxs,
+            final int xpx,
             final WorkPublisher publisher) {
         return new SquaredDividedFractalWorker(
-                xpxs,
-                ypxs,
+                xpx,
                 context,
                 publisher);
     }

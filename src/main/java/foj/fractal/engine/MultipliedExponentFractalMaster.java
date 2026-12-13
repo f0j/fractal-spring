@@ -24,13 +24,11 @@ public class MultipliedExponentFractalMaster extends AbstractFractalMaster {
 
     @Override
     AbstractFractalWorker getWorker(
-            final int[] xpxs,
-            final int[] ypxs,
+            final int xpx,
             final WorkPublisher publisher) {
 
         return new MultipliedExponentFractalWorker(
-                xpxs,
-                ypxs,
+                xpx,
                 context,
                 publisher);
     }

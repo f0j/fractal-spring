@@ -1,7 +1,5 @@
 package foj.fractal.engine;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.ExecutorService;
 
 import static foj.fractal.engine.Statics.FIELD_DELIM;
@@ -13,8 +11,7 @@ public abstract class AbstractFractalMaster {
     abstract AbstractFractalContext getContext();
 
     abstract AbstractFractalWorker getWorker(
-            final int[] xpxs,
-            final int[] ypxs,
+            final int xpx,
             final WorkPublisher publisher);
 
     public void sliceWorkHorizontally(
@@ -22,27 +19,11 @@ public abstract class AbstractFractalMaster {
             final WorkPublisher publisher) {
 
         final AbstractFractalContext context = getContext();
-        final List<AbstractFractalWorker> workers = new ArrayList<>();
 
-        // workers[0] contains xpxs[0]xpys[0]=1/1, xpxs[1]xpys[1]=1/2, xpxs[2]xpys[2]=1/3, etc.
-        // workers[1] contains xpxs[0]xpys[0]=2/1, xpxs[1]xpys[1]=2/2, xpxs[2]xpys[2]=2/3, etc.
-        // etc., i.e. sliced horizontally 1 px wide
+        // One worker per pixel column, 1 px wide: worker x renders x/0, x/1, ..., x/(height - 1). A worker needs only
+        // its x. They are queued from left to right, so the image fills in from left to right on the client.
         for (int x = 0; x < context.width; x++) {
-            final int[] xpxs = new int[context.height];
-            final int[] ypxs = new int[context.height];
-            for (int y = 0; y < context.height; y++) {
-                xpxs[y] = x;
-                ypxs[y] = y;
-            }
-
-            workers.add(getWorker(
-                    xpxs,
-                    ypxs,
-                    publisher));
-        }
-
-        for (final AbstractFractalWorker worker : workers) {
-            executorService.execute(worker::work);
+            executorService.execute(getWorker(x, publisher)::work);
         }
     }
 

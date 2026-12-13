@@ -4,7 +4,7 @@ import static foj.fractal.engine.Statics.encodePixel;
 
 @SuppressWarnings({
         "DuplicatedCode",
-        "UnnecessaryLocalVariable",
+        "DuplicatedCode",
         "CommentedOutCode"
 })
 
@@ -14,30 +14,26 @@ public class SquaredDividedFractalWorker extends AbstractFractalWorker {
     private static final double MAX_ITERATIONS_DBL = MAX_ITERATIONS_INT;
     private static final double MAX_VALUE = 10.0;
 
-    private final int[] xpxs;
-    private final int[] ypxs;
+    // The column this worker renders, from top to bottom.
+    private final int xpx;
     private final SquaredDividedFractalContext params;
     private final WorkPublisher publisher;
 
     public SquaredDividedFractalWorker(
-            final int[] xpxs,
-            final int[] ypxs,
+            final int xpx,
             final SquaredDividedFractalContext params,
             final WorkPublisher publisher) {
 
-        this.xpxs = xpxs;
-        this.ypxs = ypxs;
+        this.xpx = xpx;
         this.params = params;
         this.publisher = publisher;
     }
 
     @Override
     public void work() {
-        final int size = xpxs.length;
+        final int size = params.height;
         final StringBuilder builder = new StringBuilder(size * params.maxEncodedPixelLength);
-        for (int i = 0; i < size; i++) {
-            final int xpx = xpxs[i];
-            final int ypx = ypxs[i];
+        for (int ypx = 0; ypx < size; ypx++) {
             calculate(builder, xpx, ypx);
         }
 
