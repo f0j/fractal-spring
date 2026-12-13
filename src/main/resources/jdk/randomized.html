@@ -1,0 +1,37 @@
+<html lang="">
+<head>
+    <title>fojFractal - Randomized (HTTP)</title>
+    <link rel="stylesheet" href="/main.css" />
+</head>
+<body>
+
+<div id="menu">
+    <table>
+        <tr>
+            <td><a href="/">fojFractal</a></td>
+            <td><button onclick="generate()">generate</button></td>
+        </tr>
+    </table>
+</div>
+
+<div id="scene-wrapper"><canvas id="scene"></canvas></div>
+
+<div id="footer">
+    <table>
+        <tr>
+            <td><span>Progress:&nbsp;</span><span id="progress"></span></td>
+            <td><button id="download" onclick="download()" disabled>download</button></td>
+        </tr>
+    </table>
+</div>
+
+<script>
+
+const _name = "randomized";
+const _format = "rgb"; // colours, as there are no iterations to count (see rgbWriter in main.js)
+
+</script>
+<script src="/main.js"></script>
+
+</body>
+</html>

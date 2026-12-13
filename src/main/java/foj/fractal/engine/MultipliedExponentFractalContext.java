@@ -16,7 +16,7 @@ public class MultipliedExponentFractalContext extends AbstractFractalContext {
         this.origIm = -2;
         this.zoom = 1.0;
         this.range = 4.0;
-        this.constant = new DoubleComplex(0.5444, 0.0622);
+        this.constant = new DoubleComplex(0.5444, -0.0622);
 
         final int widthSize = String.valueOf(width).length();
         final int heightSize = String.valueOf(height).length();

@@ -8,7 +8,7 @@ fojFractal: a Spring Boot (WebFlux + Thymeleaf) web app that computes complex fr
 
 ## Commands
 
-Requires JDK 17+. If the default `java` is older, set `JAVA_HOME` (e.g. to a JDK under `~/.jdks/`).
+Requires JDK 21+ (virtual threads). If the default `java` is older, set `JAVA_HOME` (e.g. to a JDK under `~/.jdks/`).
 
 ```
 ./mvnw spring-boot:run                      # serve at http://localhost:8080
@@ -56,6 +56,30 @@ Comma-delimited text, encoded and parsed by hand on both sides (`Statics`, `Abst
 
 The client closes the socket once it has received `width * height` pixels.
 
-### Adding a fractal
+### The JDK-only path (under evaluation)
+
+A second approach runs beside the one above, to compare them: plain HTTP instead of a WebSocket, on the JDK's own `HttpServer`, at http://localhost:8081 (the original stays at http://localhost:8080). It has every page the original has. The reasons are in `2026-12-13_1256-transport-analysis.md`. The two share no client files; leave the original path unchanged while they are being compared.
+
+- `jdk/JdkServer` holds the routes and the HTTP plumbing. `jdk/` must not depend on Spring, Reactor or SLF4J (it logs through `System.Logger`), and neither may the `engine/` classes it uses, so it also runs alone, after a build: `java -cp target/classes foj.fractal.jdk.JdkServer`.
+- `configuration/JdkServerConfig` is the only link to Spring: it starts and stops the `JdkServer` with the application. If the port is taken, it logs a warning and the rest still starts. `fractal.jdk-port` changes the port.
+- `engine/OrderedStreamer` renders parts of an image on a pool and writes them in order, with a limited number ahead of the client. That window is what gives backpressure and cancellation.
+- A handler that fails after its response has started must let the exception through, not close the exchange: closing ends a response of unknown length normally, so a cut-off PNG would look complete (see `JdkServer.route`).
+- `resources/jdk/` holds its pages (`fractal.html` is shared by all the fractals except Mandelbrot), JS and CSS. Like the originals, they are re-read on every request when run from the repo root; elsewhere they come from the classpath.
+
+Each fractal answers, below its own path (`FractalEndpoints`):
+
+- `pixels?width&height`: iteration counts, unsigned 16 bit, low byte first, column by column, with no framing. `FractalRenderer.renderColumn` writes them and `countWriter` in `main.js` reads them, so change them together.
+- `palette`: the colour of each iteration count, RGBA. The colour logic stays in Java (`FractalPalette`); the browser only looks colours up.
+- `image.png?width&height`: the export, rendered and compressed in parallel bands of rows (`PngStreamer`). The page counts the PNG's chunks to show progress.
+
+`pixels` and `image.png` render the starting view, or take `action` (`view`, `move`, `two-zoom-in`, `two-zoom-out`) with `re`, `im`, `zoom` (and `shiftX`, `shiftY` for `move`). The view rendered comes back in `View-*` headers, with the same `viewId` as the original. Mandelbrot also takes `colour`, `shift` and `amplify` (`palette`, `image.png`) and `mode` (`pixels`, `image.png`), all optional; see `MandelbrotParams`. Bad parameters get a 400 with the reason. `/randomized/pixels` has no counts, and sends 3 bytes per pixel (red, green, blue) instead.
+
+The page keeps the iteration counts of the image on screen (`_counts` in `main.js`), so the Mandelbrot page has no "apply" button: every change of the colour, shift or amp fetches a new palette and colours the image again, live, without rendering (`recolour`). Saved states have the same format as the original's, so files load in both.
+
+Mandelbrot uses `MandelbrotViewContext` here, not `MandelbrotFractalContext`, which logs through SLF4J. `fractal.log-iteration-counts` has no effect on this path.
+
+To add a fractal here: a `FractalRenderer` with its formula, a `*Context` for its starting view and constant (shared with the original path), a `fractal(...)` line in `JdkServer`, and a link in `resources/jdk/index.html`.
+
+### Adding a fractal (original path)
 
 Each fractal is a parallel set of near-identical classes; the duplication is the existing pattern. Add a `*Context`, `*Master` and `*Worker` in `engine/` and a `*Handler` in `handler/`, then register the handler in `WebConfig`, add a route in `WebController`, add a template, and link it from `index.html`. The classes mostly differ in the iteration formula in the worker and the origin/constant in the context. `RandomPixel*` is a simpler demo that does not use the abstract base classes.

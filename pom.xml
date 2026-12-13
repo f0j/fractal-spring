@@ -31,7 +31,7 @@
 	</scm>
 
 	<properties>
-		<java.version>17</java.version>
+		<java.version>21</java.version>
 		<!-- Heap of the app started by "./mvnw spring-boot:run", which runs in its own JVM (MAVEN_OPTS only sizes
 		     Maven). A 15360x15360 render keeps up to ~4.5 GB live, mostly pixel text waiting to be sent; 16 GB
 		     gives G1 room for that, plus a second render started while the first is still sending.

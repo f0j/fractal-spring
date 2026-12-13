@@ -12,9 +12,9 @@ Download the source code as `.zip`: https://github.com/f0j/fractal-spring/archiv
 
 Unzip and note location. Mine looks like: `C:\Users\FOJ\Downloads\fractal-spring-master\fractal-spring-master`
 
-Download Java JDK to build and execute the code. For example, https://www.azul.com/downloads/?version=java-17-lts&os=windows&package=jdk#zulu and download (likely `x86 64-bit`) as `.zip`.
+Download Java JDK to build and execute the code. For example, https://www.azul.com/downloads/?version=java-21-lts&os=windows&package=jdk#zulu and download (likely `x86 64-bit`) as `.zip`.
 
-Unzip and note location. Mine looks like: `C:\Users\FOJ\Downloads\zulu17.64.17-ca-jdk17.0.18-win_x64\zulu17.64.17-ca-jdk17.0.18-win_x64`
+Unzip and note location. Mine looks like: `C:\Users\FOJ\Downloads\zulu21-ca-jdk21-win_x64\zulu21-ca-jdk21-win_x64`
 
 You'll need to start a terminal by pressing `Windows` + `R`, then typing `cmd` and then `Enter`. Then, running three commands:
 
@@ -25,7 +25,7 @@ You'll need to start a terminal by pressing `Windows` + `R`, then typing `cmd` a
 Mine look like (note the directories above; these will be different for you):
 
 1) `cd C:\Users\FOJ\Downloads\fractal-spring-master\fractal-spring-master`
-2) `set JAVA_HOME=C:\Users\FOJ\Downloads\zulu17.64.17-ca-jdk17.0.18-win_x64\zulu17.64.17-ca-jdk17.0.18-win_x64`
+2) `set JAVA_HOME=C:\Users\FOJ\Downloads\zulu21-ca-jdk21-win_x64\zulu21-ca-jdk21-win_x64`
 3) `mvnw.cmd spring-boot:run`
 
 Your commands must be typed without error or else the application will fail to start.
