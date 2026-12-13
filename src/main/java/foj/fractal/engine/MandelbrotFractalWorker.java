@@ -40,15 +40,15 @@ public class MandelbrotFractalWorker extends AbstractFractalWorker {
         for (int i = 0; i < size; i++) {
             final int xpx = xpxs[i];
             final int ypx = ypxs[i];
-            final String result = mandelbrot(xpx, ypx);
-            builder.append(result);
+            mandelbrot(builder, xpx, ypx);
         }
 
         publisher.publish(builder.toString());
         params.columnDone();
     }
 
-    final String mandelbrot(
+    final void mandelbrot(
+            final StringBuilder builder,
             final int xpx,
             final int ypx) {
 
@@ -88,7 +88,7 @@ public class MandelbrotFractalWorker extends AbstractFractalWorker {
         final int green = colorScheme.green(amplified / MAX_ITERATIONS_DBL);
         final int blue = colorScheme.blue(amplified / MAX_ITERATIONS_DBL);
         params.countIterations((int) amplified);
-        final String encoded = encodePixel(xpx, ypx, red, green, blue);
+        encodePixel(builder, xpx, ypx, red, green, blue);
 
 //        {
 //            final StringBuilder sb = new StringBuilder();
@@ -102,7 +102,5 @@ public class MandelbrotFractalWorker extends AbstractFractalWorker {
 //            sb.append(", abs=").append(abs);
 //            log.info(sb.toString());
 //        }
-
-        return encoded;
     }
 }

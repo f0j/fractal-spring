@@ -36,24 +36,23 @@ public class Statics {
     private final static HexFormat HEX = HexFormat.of();
 
     /**
-     * Encodes a pixel as "x,y,rrggbb,". The client decodes it in readPixels (main.js), which expects lowercase hex.
+     * Appends a pixel as "x,y,rrggbb," to the column being built, without allocating per pixel.
+     * The client decodes it in readPixels (main.js), which expects lowercase hex.
      */
-    public static String encodePixel(
+    public static void encodePixel(
+            final StringBuilder sb,
             final int xpx,
             final int ypx,
             final int red,
             final int green,
             final int blue) {
 
-        final StringBuilder sb = new StringBuilder(24);
         sb.append(xpx).append(FIELD_DELIM);
         sb.append(ypx).append(FIELD_DELIM);
         HEX.toHexDigits(sb, (byte) red);
         HEX.toHexDigits(sb, (byte) green);
         HEX.toHexDigits(sb, (byte) blue);
         sb.append(FIELD_DELIM);
-
-        return sb.toString();
     }
 
     /**

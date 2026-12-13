@@ -38,14 +38,14 @@ public class MultipliedExponentFractalWorker extends AbstractFractalWorker {
         for (int i = 0; i < size; i++) {
             final int xpx = xpxs[i];
             final int ypx = ypxs[i];
-            final String result = calculate(xpx, ypx);
-            builder.append(result);
+            calculate(builder, xpx, ypx);
         }
 
         publisher.publish(builder.toString());
     }
 
-    final String calculate(
+    final void calculate(
+            final StringBuilder builder,
             final int xpx,
             final int ypx) {
 
@@ -75,7 +75,7 @@ public class MultipliedExponentFractalWorker extends AbstractFractalWorker {
         final int red = colorScheme.red(it / MAX_ITERATIONS_DBL);
         final int green = colorScheme.green(it / MAX_ITERATIONS_DBL);
         final int blue = colorScheme.blue(it / MAX_ITERATIONS_DBL);
-        final String encoded = encodePixel(xpx, ypx, red, green, blue);
+        encodePixel(builder, xpx, ypx, red, green, blue);
 
 //        {
 //            final StringBuilder sb = new StringBuilder();
@@ -89,7 +89,5 @@ public class MultipliedExponentFractalWorker extends AbstractFractalWorker {
 //            sb.append(", abs=").append(abs);
 //            log.info(sb.toString());
 //        }
-
-        return encoded;
     }
 }

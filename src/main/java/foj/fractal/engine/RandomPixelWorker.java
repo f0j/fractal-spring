@@ -38,8 +38,7 @@ public class RandomPixelWorker {
             final int green = colorScheme.green(rand.nextInt(ColorScheme.MAX_COLOR));
             final int blue = colorScheme.blue(rand.nextInt(ColorScheme.MAX_COLOR));
 
-            final String result = encodePixel(xpx, ypx, red, green, blue);
-            builder.append(result);
+            encodePixel(builder, xpx, ypx, red, green, blue);
 
 //            {
 //                final StringBuilder sb = new StringBuilder();
