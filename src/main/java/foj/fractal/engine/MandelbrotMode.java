@@ -9,7 +9,13 @@ public enum MandelbrotMode {
     /**
      * Immutable {@link DoubleComplex} objects, i.e. the original implementation.
      */
-    DOUBLE_COMPLEX("DoubleComplex");
+    DOUBLE_COMPLEX("DoubleComplex"),
+
+    /**
+     * Two {@code double}s per complex number, its real and imaginary parts, so the loop allocates nothing.
+     * Draws the same image as {@link #DOUBLE_COMPLEX}.
+     */
+    PRIMITIVE("Primitive");
 
     // As sent by the client: the value of the radio in mandelbrot.html.
     private final String wireName;

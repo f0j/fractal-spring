@@ -74,7 +74,8 @@
     <!-- How the server represents complex numbers while it iterates, to compare their performance (see modeParam in
          main.js). Each value is a MandelbrotMode on the server. Read at each render and export, so choosing renders nothing. -->
     <div class="side-menu-section" title="How the server represents complex numbers while it iterates. Used from the next render or export.">
-        <label><input type="radio" name="mode" value="DoubleComplex" checked autocomplete="off" />DoubleComplex</label>
+        <label><input type="radio" name="mode" value="DoubleComplex" autocomplete="off" />DoubleComplex</label>
+        <label><input type="radio" name="mode" value="Primitive" checked autocomplete="off" />Primitive</label>
     </div>
 
     <div class="side-menu-section" title="Save the view and palette on screen to a JSON file, or load one saved earlier.">

@@ -17,8 +17,8 @@ public class Statics {
     public final static int THREAD_COUNT = Math.max(Runtime.getRuntime().availableProcessors() - 2, 1);
     public final static String FIELD_DELIM = ",";
     public final static String STATE_NAME = "state";
-    public final static int MAX_WIDTH = 7680;
-    public final static int MAX_HEIGHT = 4320;
+    public final static int MAX_WIDTH = 15360;
+    public final static int MAX_HEIGHT = 15360;
     public final static String COLOUR_NAME = "colour";
     public final static String DEFAULT_COLOUR = "#1d526d";
     public final static String SHIFT_NAME = "shift";
