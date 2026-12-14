@@ -77,7 +77,8 @@ Bad parameters get a 400 with the reason as the body. Width and height are limit
 ### The Mandelbrot page
 
 - It keeps the iteration counts of the image on screen (`_counts`). Every change of the colour, shift or amp fetches a new palette and colours the image again, live, without rendering (`recolour`).
-- "save" and "load" write and read a JSON file holding the view on screen and its colours (`version`, `fractal`, `re`, `im`, `zoom`, `colour`, `shift`, `amplify`, plus `width`, `height`, `viewId` and `saved` for reference). Every value is a string, passed through unchanged, so precision is never lost in the browser. A load renders at the current canvas size. Raise `STATE_VERSION` in `main.js` when the format changes incompatibly.
+- The menu has titled sections (Mandelbrot, Colours, Image, File, a collapsed Advanced) with short always-visible hints. Under the colour inputs, a strip draws the current palette (`drawPaletteStrip`), from the page's opening onwards, so shift and amp can be seen sliding and squeezing it.
+- "save view" and "load view" write and read a JSON file holding the view on screen and its colours (`version`, `fractal`, `re`, `im`, `zoom`, `colour`, `shift`, `amplify`, plus `width`, `height`, `viewId` and `saved` for reference). Every value is a string, passed through unchanged, so precision is never lost in the browser. A load renders at the current canvas size. Raise `STATE_VERSION` in `main.js` when the format changes incompatibly.
 
 ### Adding a fractal
 

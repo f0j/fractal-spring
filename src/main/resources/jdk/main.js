@@ -11,8 +11,9 @@ const _sideMenuToggle = document.getElementById("side-menu-toggle");
 const _reservedHeight = _sideMenu ? 0 : HEADER_FOOTER_HEIGHT;
 const _scene2d = _scene.getContext("2d", { alpha: false }); // { alpha: false } turns off the transparency to improve paint consistency and performance
 // Any control below may be missing: the randomized page has only the "generate" and "download" buttons.
+// "center on click": a toggle button on the Mandelbrot page, a checkbox on the others. Both follow _moveOn (see showMove).
 const _move = document.getElementById("move");
-// The corner button for "center on click" (Mandelbrot page only); it follows the checkbox (see toggleMoveCursor).
+// The corner button for "center on click" (Mandelbrot page only).
 const _quickMove = document.getElementById("quick-move");
 const _zoomIn = document.getElementById("zoom-in");
 const _zoomOut = document.getElementById("zoom-out");
@@ -32,6 +33,9 @@ const _shiftInput = document.getElementById("shift");
 const _amplifyInput = document.getElementById("amplify");
 const _saveStateButton = document.getElementById("save-state");
 const _stateFile = document.getElementById("state-file");
+// The palette drawn as a strip under the colour inputs, and the hint shown until the first render (Mandelbrot page only).
+const _paletteStrip = document.getElementById("palette-strip");
+const _firstRenderHint = document.getElementById("first-render-hint");
 const _title = document.title;
 const _origCursor = _scene.style.cursor;
 // The on-screen image in memory, always the canvas's size. Pixels are written here as they arrive, and reach the canvas
@@ -53,6 +57,8 @@ let _palette = null;
 let _paletteLoad = null;
 let _recolouring = false;
 let _exportJob = null;
+// Whether "center on click" is on.
+let _moveOn = false;
 // The colour, shift and amplify sent with every request that needs them: the last valid value of each input. They are null
 // on pages without these inputs.
 let _colour = null;
@@ -239,6 +245,30 @@ async function fetchPalette() {
     const response = await request("palette", paletteParams());
     // One 32 bit RGBA colour per iteration count.
     _palette = { key: key, colours: new Uint32Array(await response.arrayBuffer()) };
+    drawPaletteStrip();
+}
+
+// Draws _palette across the strip, from iteration count 0 on the left to the most on the right, so changing shift visibly
+// slides the bands and changing amp squeezes them. The last colour, of the points that never escape, is left out.
+function drawPaletteStrip() {
+    if (!_paletteStrip || !_palette) {
+        return;
+    }
+
+    const width = _paletteStrip.width;
+    const height = _paletteStrip.height;
+    const colours = _palette.colours;
+    const counts = colours.length - 1;
+    const strip = new ImageData(width, height);
+    const pixels = new Uint32Array(strip.data.buffer);
+    for (let x = 0; x < width; x++) {
+        const colour = colours[Math.floor(x * counts / width)];
+        for (let y = 0; y < height; y++) {
+            pixels[y * width + x] = colour;
+        }
+    }
+
+    _paletteStrip.getContext("2d").putImageData(strip, 0, 0);
 }
 
 // Colours the image on screen with the current inputs, without rendering it again. Also works during a render: the pixels
@@ -254,7 +284,10 @@ async function recolour() {
     try {
         do {
             await loadPalette();
-            paintCounts();
+            // Before the first render there is no image, only the strip, which loadPalette has drawn.
+            if (_view && _image) {
+                paintCounts();
+            }
         } while (!isPaletteCurrent());
     } catch (e) {
         // The image keeps its colours. The next change, or the next render, tries again.
@@ -420,13 +453,26 @@ function showRenderProgress() {
         "about " + left + " left (" + _render.received.toLocaleString() + " / " + total.toLocaleString() + " px)");
 }
 
+// The other pages show the region on one line, as complex numbers; the Mandelbrot page shows the range of each part.
 function setOrig() {
     const origO = document.getElementById("orig");
     if (origO) {
         origO.innerText = _view
-            ? _view.minRe + "+" + _view.minIm + "i to " + _view.maxRe + "+" + _view.maxIm + "i"
+            ? complex(_view.minRe, _view.minIm) + " to " + complex(_view.maxRe, _view.maxIm)
             : "-+-i to -+-i";
     }
+
+    const reO = document.getElementById("view-re");
+    const imO = document.getElementById("view-im");
+    if (reO && imO) {
+        reO.innerText = _view ? _view.minRe + " \u2026 " + _view.maxRe : "-";
+        imO.innerText = _view ? _view.minIm + " \u2026 " + _view.maxIm : "-";
+    }
+}
+
+// Keeps the strings as they are, only avoiding "+-" when the imaginary part is negative.
+function complex(re, im) {
+    return re + (im.startsWith("-") ? "" : "+") + im + "i";
 }
 
 setOrig();
@@ -440,34 +486,44 @@ function setZoomed() {
 
 setZoomed();
 
+// "center on click" can be turned on at any time, but a click only moves once there is a view to move.
 function canMove() {
-    return _move && !_move.disabled && _move.checked;
+    return _moveOn;
 }
 
-// Runs whenever "center on click" may have changed: the checkbox, the corner button and setNavigation all end here,
-// so the cursor and the corner button always match the checkbox.
-function toggleMoveCursor() {
-    _scene.style.cursor = canMove() ? "crosshair" : _origCursor;
-
-    if (_quickMove) {
-        _quickMove.setAttribute("aria-pressed", String(canMove()));
-    }
-}
-
-// The corner button flips the checkbox, as clicking it would.
+// Every "center on click" control flips the same state, so the cursor and all of them always match.
 function toggleMove() {
-    if (_move && !_move.disabled) {
-        _move.checked = !_move.checked;
-        toggleMoveCursor();
+    _moveOn = !_moveOn;
+    showMove();
+}
+
+function showMove() {
+    _scene.style.cursor = _moveOn ? "crosshair" : _origCursor;
+
+    for (const control of [_move, _quickMove]) {
+        if (!control) {
+            continue;
+        }
+
+        if (control.type === "checkbox") {
+            control.checked = _moveOn;
+        } else {
+            control.setAttribute("aria-pressed", String(_moveOn));
+        }
     }
 }
 
-// Moving and zooming are relative to the current coordinates, which are unknown until the server sends the first view.
+// Zooming and saving are relative to the current coordinates, which are unknown until the server sends the first view.
+// "center on click" stays enabled: it only waits for a view when the image is clicked (see the mousedown listener).
 function setNavigation() {
-    for (const control of [_zoomIn, _zoomOut, _quickZoomIn, _quickZoomOut, _move, _quickMove, _saveStateButton]) {
+    for (const control of [_zoomIn, _zoomOut, _quickZoomIn, _quickZoomOut, _saveStateButton]) {
         if (control) {
             control.disabled = _view === null;
         }
+    }
+
+    if (_firstRenderHint) {
+        _firstRenderHint.hidden = _view !== null;
     }
 
     // One export at a time.
@@ -475,7 +531,7 @@ function setNavigation() {
         _exportButton.disabled = _view === null || _exportJob !== null;
     }
 
-    toggleMoveCursor();
+    showMove();
 }
 
 setNavigation();
@@ -486,7 +542,7 @@ function viewParams(action) {
 }
 
 _scene.addEventListener("mousedown", function(event) {
-    if (canMove()) {
+    if (canMove() && _view) {
         const moveX = event.clientX - event.target.offsetLeft;
         const moveY = event.clientY - event.target.offsetTop;
         generate({
@@ -509,10 +565,15 @@ function twoZoomOut() {
 // Runs on every change of the colour, shift or amp, also while dragging or typing.
 function paletteChanged() {
     readPaletteInputs();
-    // Before the first render there is nothing to colour, and that render will use these values.
-    if (_view && !isPaletteCurrent()) {
+    // Before the first render this only redraws the strip, and that render will use these values.
+    if (!isPaletteCurrent()) {
         recolour();
     }
+}
+
+// The strip shows the starting palette before anything is rendered.
+if (_paletteStrip) {
+    recolour();
 }
 
 for (const input of [_colourPicker, _shiftInput, _amplifyInput]) {
