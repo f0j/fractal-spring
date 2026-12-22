@@ -6,8 +6,11 @@ package foj.fractal.engine;
  */
 public class MandelbrotDoubleComplexFractalRenderer extends FractalRenderer {
 
-    public MandelbrotDoubleComplexFractalRenderer(final MandelbrotFractalContext context) {
-        super(context);
+    public MandelbrotDoubleComplexFractalRenderer(
+            final MandelbrotFractalContext context,
+            final int maxIterations) {
+
+        super(context, maxIterations);
     }
 
     @Override
@@ -19,7 +22,7 @@ public class MandelbrotDoubleComplexFractalRenderer extends FractalRenderer {
         double abs = 0.0;
         DoubleComplex z = new DoubleComplex();
         int it = 0;
-        for (; it < MAX_ITERATIONS && abs <= MAX_VALUE; it++) {
+        for (; it < maxIterations && abs <= MAX_VALUE; it++) {
             // z^2 + <current>
             z = DoubleComplex.multiply(z, z);
             z = DoubleComplex.add(z, cur);

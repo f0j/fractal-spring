@@ -10,6 +10,7 @@ import static foj.fractal.engine.Statics.shortSha256;
  */
 public abstract class FractalRenderer {
 
+    // The cap of every fractal but the Mandelbrot set, which takes one per render (see MandelbrotParams), and its default.
     public static final int MAX_ITERATIONS = 500;
     // A point this far from 0 is taken to grow without limit.
     protected static final double MAX_VALUE = 10.0;
@@ -17,9 +18,19 @@ public abstract class FractalRenderer {
     public static final int BYTES_PER_COUNT = 2;
 
     private final AbstractFractalContext context;
+    // Where this render stops counting: a point still within reach after this many steps counts as inside the set.
+    protected final int maxIterations;
 
     protected FractalRenderer(final AbstractFractalContext context) {
+        this(context, MAX_ITERATIONS);
+    }
+
+    protected FractalRenderer(
+            final AbstractFractalContext context,
+            final int maxIterations) {
+
         this.context = context;
+        this.maxIterations = maxIterations;
     }
 
     /**
@@ -38,7 +49,7 @@ public abstract class FractalRenderer {
     }
 
     /**
-     * @return how many steps the point takes to get further than {@link #MAX_VALUE} from 0, or {@link #MAX_ITERATIONS}
+     * @return how many steps the point takes to get further than {@link #MAX_VALUE} from 0, or {@link #maxIterations}
      */
     protected abstract int iterations(
             final double re,

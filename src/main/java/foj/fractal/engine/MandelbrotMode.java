@@ -15,7 +15,13 @@ public enum MandelbrotMode {
      * Two {@code double}s per complex number, its real and imaginary parts, so the loop allocates nothing.
      * Draws the same image as {@link #DOUBLE_COMPLEX}.
      */
-    PRIMITIVE("Primitive");
+    PRIMITIVE("Primitive"),
+
+    /**
+     * Perturbation: one reference orbit in {@link java.math.BigDecimal}, and each pixel as a small {@code double}
+     * offset from it. See {@link MandelbrotPerturbationFractalRenderer}.
+     */
+    PERTURBATION("Perturbation");
 
     // As sent by the client: the value of the radio in mandelbrot.html.
     private final String wireName;

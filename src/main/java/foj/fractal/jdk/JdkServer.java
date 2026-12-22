@@ -30,10 +30,13 @@ import java.util.function.Function;
 
 import static foj.fractal.engine.Statics.DEFAULT_AMPLIFY;
 import static foj.fractal.engine.Statics.DEFAULT_COLOUR;
+import static foj.fractal.engine.Statics.DEFAULT_FLOOR;
+import static foj.fractal.engine.Statics.DEFAULT_ITERATIONS;
 import static foj.fractal.engine.Statics.DEFAULT_SHIFT;
+import static foj.fractal.engine.Statics.MAX_ITERATIONS_INPUT;
+import static foj.fractal.engine.Statics.MIN_ITERATIONS;
 import static foj.fractal.engine.Statics.MAX_AMPLIFY;
 import static foj.fractal.engine.Statics.MAX_HEIGHT;
-import static foj.fractal.engine.Statics.MAX_SHIFT;
 import static foj.fractal.engine.Statics.MAX_WIDTH;
 import static foj.fractal.engine.Statics.THREAD_COUNT;
 
@@ -82,15 +85,17 @@ public class JdkServer {
     }
 
     private void mandelbrot() {
-        route("/mandelbrot", new ResourceHandler("mandelbrot.html", HTML, Map.of(
-                "maxWidth", String.valueOf(MAX_WIDTH),
-                "maxHeight", String.valueOf(MAX_HEIGHT),
-                "defaultColour", DEFAULT_COLOUR,
-                "defaultShift", String.valueOf(DEFAULT_SHIFT),
-                "minShift", String.valueOf(-MAX_SHIFT),
-                "maxShift", String.valueOf(MAX_SHIFT),
-                "defaultAmplify", String.valueOf(DEFAULT_AMPLIFY),
-                "maxAmplify", String.valueOf(MAX_AMPLIFY))));
+        route("/mandelbrot", new ResourceHandler("mandelbrot.html", HTML, Map.ofEntries(
+                Map.entry("maxWidth", String.valueOf(MAX_WIDTH)),
+                Map.entry("maxHeight", String.valueOf(MAX_HEIGHT)),
+                Map.entry("defaultColour", DEFAULT_COLOUR),
+                Map.entry("defaultFloor", String.valueOf(DEFAULT_FLOOR)),
+                Map.entry("defaultIterations", String.valueOf(DEFAULT_ITERATIONS)),
+                Map.entry("minIterations", String.valueOf(MIN_ITERATIONS)),
+                Map.entry("maxIterations", String.valueOf(MAX_ITERATIONS_INPUT)),
+                Map.entry("defaultShift", String.valueOf(DEFAULT_SHIFT)),
+                Map.entry("defaultAmplify", String.valueOf(DEFAULT_AMPLIFY)),
+                Map.entry("maxAmplify", String.valueOf(MAX_AMPLIFY)))));
         endpoints("mandelbrot", new FractalEndpoints<>(
                 renderPool,
                 MandelbrotParams::palette,

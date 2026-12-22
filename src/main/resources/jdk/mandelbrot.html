@@ -83,7 +83,7 @@
                 </svg>zoom out
             </button>
         </div>
-        <p class="hint"><b>Reload</b> renders the same view without zooming. Useful when resizing the browser window.</p>
+        <p class="hint"><b>Reload</b> renders the same view without zooming. Useful when resizing the browser window or when changing the <b>iterations</b>.</p>
         <!-- The same as the corner's re-render button (see rerender in main.js) -->
         <button id="rerender" onclick="rerender()" title="Render the view on screen again, at the window's size">
             <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
@@ -91,6 +91,14 @@
                 <path d="M17.5 3v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>reload
         </button>
+        <!-- The most steps a point gets before it counts as inside the set (see iterationsParam in main.js). Read at each render and export, so changing it renders nothing. -->
+        <p class="hint"><b>Iterations</b> is the most steps a point gets before it counts as inside the set. The deeper you zoom, the larger <b>iterations</b> can be. <b>Reload</b> the image if you change this.</p>
+        <div class="row">
+            <label title="Most steps per point. The colours are spread from the floor to this number.">iterations:&nbsp;<input type="number" id="iterations" value="${defaultIterations}" min="${minIterations}" max="${maxIterations}" step="1" required autocomplete="off" /></label>
+            <!-- Saves scrolling or typing: doubles or halves the value (see doubleIterations and halveIterations in main.js). Like any change of it, renders nothing. -->
+            <button type="button" id="iterations-halve" onclick="halveIterations()" title="Halve the iterations (down to 1). Reload the image to use them.">/2</button>
+            <button type="button" id="iterations-double" onclick="doubleIterations()" title="Double the iterations. Reload the image to use them.">x2</button>
+        </div>
     </div>
 
     <div class="side-menu-section">
@@ -98,11 +106,25 @@
         <label><input type="color" id="colour" value="${defaultColour}" autocomplete="off" /></label>
         <p class="hint"><b>Shift</b> will make the colours lighter or darker. <b>Amp</b> will increase or decrease the range. The bar offers a rough preview.</p>
         <div class="row">
-            <label title="Added to each pixel's iteration count before it picks a colour.">shift:&nbsp;<input type="number" id="shift" value="${defaultShift}" min="${minShift}" max="${maxShift}" step="10" required autocomplete="off" /></label>
+            <label title="Added to each pixel's iteration count before it picks a colour.">shift:&nbsp;<input type="number" id="shift" value="${defaultShift}" step="1" required autocomplete="off" /></label>
+            <!-- Double or halve the value (see doubleShift and halveShift in main.js); 0 stays 0. Recolours at once, like any change of the shift. -->
+            <button type="button" id="shift-halve" onclick="halveShift()" title="Halve the shift, rounding towards 0.">/2</button>
+            <button type="button" id="shift-double" onclick="doubleShift()" title="Double the shift. 0 stays 0.">x2</button>
             <label title="Multiplies each pixel's shifted iteration count before it picks a colour.">amp:&nbsp;<input type="number" id="amplify" value="${defaultAmplify}" min="0" max="${maxAmplify}" step="0.1" required autocomplete="off" /></label>
+        </div>
+        <div class="row">
+            <p class="hint"><b>Floor</b> will increase the details in the image especially at deeper zooms.</p>
+            <!-- Unlike iterations, this changes the palette, so it recolours the image live (see _floorInput in main.js) -->
+            <label title="The count at which the colours start: this many steps or fewer get the first colour. Recolours at once.">floor:&nbsp;<input type="number" id="floor" value="${defaultFloor}" min="0" step="1" required autocomplete="off" /></label>
         </div>
         <!-- The palette, from the fewest iterations (left) to the most (right): shift slides the bands, amp squeezes them (see drawPaletteStrip in main.js) -->
         <canvas id="palette-strip" width="216" height="14" title="The colour of each iteration count, fewest on the left"></canvas>
+        <div class="row">
+            <p class="hint"><b>Suggest</b> uses known information to offer colouring parameters that show the most detail in the render.</p>
+            <!-- Fits floor and amp to the counts of the image on screen, and says whether iterations look right (see suggest in main.js) -->
+            <button type="button" id="suggest" onclick="suggest()" title="Set shift, floor and amp so that the colours cover the counts in this image, and check the iterations" disabled>suggest</button>
+            <p class="hint" id="suggestion" hidden></p>
+        </div>
     </div>
 
     <div class="side-menu-section">
@@ -149,6 +171,7 @@
         <p class="hint">How the server represents complex numbers: same image, different speed.</p>
         <label><input type="radio" name="mode" value="Primitive" checked autocomplete="off" />Primitive</label>
         <label><input type="radio" name="mode" value="DoubleComplex" autocomplete="off" />DoubleComplex</label>
+        <label><input type="radio" name="mode" value="Perturbation" autocomplete="off" />Perturbation</label>
     </details>
   </div>
 </div>

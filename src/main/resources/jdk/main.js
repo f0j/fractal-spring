@@ -31,6 +31,13 @@ const _renderProgress = document.getElementById("render-progress");
 const _colourPicker = document.getElementById("colour");
 const _shiftInput = document.getElementById("shift");
 const _amplifyInput = document.getElementById("amplify");
+// The most steps a point gets before it counts as inside the set (Mandelbrot page only).
+const _iterationsInput = document.getElementById("iterations");
+// The iteration count at which the colours start (Mandelbrot page only). A colour input: changing it recolours.
+const _floorInput = document.getElementById("floor");
+// "suggest" fills in the colour inputs from the image on screen, and says what it found in the hint under it (Mandelbrot page only).
+const _suggestButton = document.getElementById("suggest");
+const _suggestion = document.getElementById("suggestion");
 const _saveStateButton = document.getElementById("save-state");
 const _stateFile = document.getElementById("state-file");
 // The palette drawn as a strip under the colour inputs, and the hint shown until the first render (Mandelbrot page only).
@@ -64,15 +71,27 @@ let _moveOn = false;
 let _colour = null;
 let _shift = null;
 let _amplify = null;
+let _floor = null;
+// The iterations cap sent with the next render and export: the last valid value of the input. null without the input.
+let _iterations = null;
+// The cap of the image on screen, or of the one arriving. The palette has one colour per count up to it, so recolouring
+// must use this one, not the input's, which only takes effect with the next render. Before the first render, the input's.
+let _paletteIterations = null;
+// How much one tick of the mouse wheel changes the shift input by.
+const SHIFT_WHEEL_STEP = 100;
+// How much one tick of the mouse wheel changes the iterations input by.
+const ITERATIONS_WHEEL_STEP = 100;
 
 // Browsers can restore the last values on reload; start from the server's defaults instead.
-for (const input of [_colourPicker, _shiftInput, _amplifyInput]) {
+for (const input of [_colourPicker, _shiftInput, _amplifyInput, _floorInput, _iterationsInput]) {
     if (input) {
         input.value = input.defaultValue;
     }
 }
 
 readPaletteInputs();
+readIterationsInput();
+_paletteIterations = _iterations;
 
 // An input that is not valid, e.g. while a number is being typed, keeps its previous value.
 function readPaletteInputs() {
@@ -80,12 +99,41 @@ function readPaletteInputs() {
         _colour = _colourPicker.value;
         _shift = _shiftInput.checkValidity() ? String(Number(_shiftInput.value)) : _shift;
         _amplify = _amplifyInput.checkValidity() ? String(Number(_amplifyInput.value)) : _amplify;
+        if (_floorInput) {
+            _floor = _floorInput.checkValidity() ? String(Number(_floorInput.value)) : _floor;
+        }
     }
 }
 
-// Pages without these inputs send none.
+// An input that is not valid, e.g. while a number is being typed, keeps its previous value.
+function readIterationsInput() {
+    if (_iterationsInput) {
+        _iterations = _iterationsInput.checkValidity() ? String(Number(_iterationsInput.value)) : _iterations;
+    }
+}
+
+// Pages without these inputs send none. The iterations are those of the image on screen, see _paletteIterations.
 function paletteParams() {
-    return _colourPicker ? { colour: _colour, shift: _shift, amplify: _amplify } : {};
+    if (!_colourPicker) {
+        return {};
+    }
+
+    const params = { colour: _colour, shift: _shift, amplify: _amplify };
+    if (_iterationsInput) {
+        params.iterations = _paletteIterations;
+    }
+
+    if (_floorInput) {
+        params.floor = _floor;
+    }
+
+    return params;
+}
+
+// The cap for a render or export: the input's value now, which can differ from _paletteIterations until the render arrives.
+// Pages without the input send none, and the server uses its default.
+function iterationsParam() {
+    return _iterationsInput ? { iterations: _iterations } : {};
 }
 
 // The checked "mode" radio (Mandelbrot page only), i.e. how the server represents complex numbers, for every render
@@ -102,6 +150,8 @@ async function generate(params) {
         clearInterval(_render.timer);
     }
 
+    // Captured now: the input can change while this render is under way.
+    const iterations = _iterations;
     const render = {
         controller: new AbortController(),
         received: 0,
@@ -119,9 +169,15 @@ async function generate(params) {
     try {
         const response = await request(
             "pixels",
-            { width: _scene.width, height: _scene.height, ...params, ...modeParam() },
+            { width: _scene.width, height: _scene.height, ...params, ...iterationsParam(), ...modeParam() },
             render.controller.signal);
+        if (render !== _render) {
+            return;
+        }
+
         if (_format === "counts") {
+            // The pixels about to arrive are counts up to this cap, which the palette must cover.
+            _paletteIterations = iterations;
             await loadPalette();
             // Only when the inputs changed while it was loading.
             if (!isPaletteCurrent()) {
@@ -516,7 +572,7 @@ function showMove() {
 // Zooming and saving are relative to the current coordinates, which are unknown until the server sends the first view.
 // "center on click" stays enabled: it only waits for a view when the image is clicked (see the mousedown listener).
 function setNavigation() {
-    for (const control of [_zoomIn, _zoomOut, _quickZoomIn, _quickZoomOut, _saveStateButton]) {
+    for (const control of [_zoomIn, _zoomOut, _quickZoomIn, _quickZoomOut, _saveStateButton, _suggestButton]) {
         if (control) {
             control.disabled = _view === null;
         }
@@ -563,6 +619,54 @@ function twoZoomOut() {
 }
 
 // Runs on every change of the colour, shift or amp, also while dragging or typing.
+// Runs when the iterations input changes. It renders nothing: the counts on screen cannot be changed to another cap by
+// colouring, so the value is used by the next render or export, whichever way it is started.
+function iterationsChanged() {
+    readIterationsInput();
+    if (!_view) {
+        // Nothing rendered yet: only the strip, which shows the palette of the cap the first render will use.
+        _paletteIterations = _iterations;
+        recolour();
+    }
+}
+
+// The largest and smallest shift the server takes: a Java int.
+const MAX_SHIFT_VALUE = 2147483647;
+
+// Doubles the shift shown, or the last valid one when the input holds something invalid, keeping it a number the server takes. Recolours at once, and
+// a shift of 0 stays 0.
+function doubleShift() {
+    const doubled = Math.max(-MAX_SHIFT_VALUE, Math.min(2 * Number(_shiftInput.checkValidity() ? _shiftInput.value : _shift), MAX_SHIFT_VALUE));
+    _shiftInput.value = String(doubled);
+    paletteChanged();
+}
+
+// Halves the shift shown, or the last valid one when the input holds something invalid, rounding towards 0.
+function halveShift() {
+    _shiftInput.value = String(Math.trunc(Number(_shiftInput.checkValidity() ? _shiftInput.value : _shift) / 2));
+    paletteChanged();
+}
+
+// Halves the iterations shown, or the last valid ones when the input holds something invalid, rounding down to the input's
+// minimum at least.
+function halveIterations() {
+    const iterations = Number(_iterationsInput.checkValidity() ? _iterationsInput.value : _iterations);
+    _iterationsInput.value = String(Math.max(Math.floor(iterations / 2), Number(_iterationsInput.min)));
+    iterationsChanged();
+}
+
+// Doubles the iterations shown, or the last valid ones when the input holds something invalid, up to its maximum. Renders nothing, like any change.
+function doubleIterations() {
+    _iterationsInput.value = String(Math.min(2 * Number(_iterationsInput.checkValidity() ? _iterationsInput.value : _iterations), Number(_iterationsInput.max)));
+    iterationsChanged();
+}
+
+if (_iterationsInput) {
+    _iterationsInput.addEventListener("input", iterationsChanged);
+    // Once done typing, an out of range, empty or off-step number gets the browser's own message.
+    _iterationsInput.addEventListener("change", function() { _iterationsInput.reportValidity(); });
+}
+
 function paletteChanged() {
     readPaletteInputs();
     // Before the first render this only redraws the strip, and that render will use these values.
@@ -576,7 +680,7 @@ if (_paletteStrip) {
     recolour();
 }
 
-for (const input of [_colourPicker, _shiftInput, _amplifyInput]) {
+for (const input of [_colourPicker, _shiftInput, _amplifyInput, _floorInput]) {
     if (input) {
         input.addEventListener("input", paletteChanged);
         // Once done typing, an out of range, empty or off-step number gets the browser's own message.
@@ -584,9 +688,9 @@ for (const input of [_colourPicker, _shiftInput, _amplifyInput]) {
     }
 }
 
-// The mouse wheel over the input changes its value by one step, within min and max, without scrolling the page.
+// The mouse wheel over the input changes its value by `steps` steps, within min and max, without scrolling the page.
 // Browsers differ here: some ignore the wheel, others use it only while the input has focus.
-function stepOnWheel(input) {
+function stepOnWheel(input, changed, steps) {
     input.addEventListener("wheel", function(e) {
         if (e.deltaY === 0) {
             return;
@@ -594,19 +698,142 @@ function stepOnWheel(input) {
 
         e.preventDefault();
         if (e.deltaY < 0) {
-            input.stepUp();
+            input.stepUp(steps);
         } else {
-            input.stepDown();
+            input.stepDown(steps);
         }
         // stepUp() and stepDown() fire no input event.
-        paletteChanged();
+        changed();
     }, { passive: false });
 }
 
-for (const input of [_shiftInput, _amplifyInput]) {
-    if (input) {
-        stepOnWheel(input);
+// The arrows step the shift by 1, as any whole number is valid; the wheel moves it SHIFT_WHEEL_STEP at a time.
+if (_shiftInput) {
+    stepOnWheel(_shiftInput, paletteChanged, SHIFT_WHEEL_STEP);
+}
+
+if (_amplifyInput) {
+    stepOnWheel(_amplifyInput, paletteChanged, 1);
+}
+
+if (_floorInput) {
+    // As for the iterations, 100 a tick: the counts run to thousands.
+    stepOnWheel(_floorInput, paletteChanged, ITERATIONS_WHEEL_STEP);
+}
+
+if (_iterationsInput) {
+    // Any whole number is valid, so the input steps by 1 (the arrows); the wheel moves 100 at a time.
+    stepOnWheel(_iterationsInput, iterationsChanged, ITERATIONS_WHEEL_STEP);
+}
+
+// ColorScheme.java: palette indexes up to BASE_INDEX are one flat colour, and from INSIDE_INDEX on the colour of the points
+// that never escape. Detail shows only in between, so that is where the counts of the image are spread.
+const BASE_INDEX = 64;
+const INSIDE_INDEX = 247;
+const PALETTE_INDEXES = 255;
+// The share of the escaped counts, from the lowest, that the colours start at, and the share they end at. The counts
+// beyond are few, and would only squeeze the rest.
+const SUGGEST_LOW = 0.05;
+const SUGGEST_HIGH = 0.98;
+// Fewer escaped pixels than this tell nothing about the colours.
+const SUGGEST_MIN_ESCAPED = 20;
+
+// Sets shift, floor and amp so that the colours cover the iteration counts of the image on screen, and says in the hint
+// whether the iterations look right. The colours change at once; the iterations are only advice, as they need a render.
+//
+// A count c gets the palette index PALETTE_INDEXES * (c - floor + shift) * amp / (cap - floor) (see FractalPalette). With
+// shift 0, choosing floor and amp puts a low count (SUGGEST_LOW) at BASE_INDEX and a high one (SUGGEST_HIGH) just short of
+// INSIDE_INDEX, which spreads the counts over all of the palette that has detail.
+function suggest() {
+    if (_view === null || !_image) {
+        return;
     }
+
+    const cap = Number(_paletteIterations);
+    const histogram = new Uint32Array(cap + 1);
+    let escaped = 0;
+    let atCap = 0;
+    let unseen = 0;
+    let highest = 0;
+    for (const count of _counts) {
+        if (count === NO_COUNT) {
+            unseen++;
+        } else if (count >= cap) {
+            atCap++;
+        } else {
+            histogram[count]++;
+            escaped++;
+            highest = Math.max(highest, count);
+        }
+    }
+
+    const notes = [];
+    if (unseen > 0) {
+        notes.push("The render is not finished: only the pixels so far count.");
+    }
+
+    if (escaped < SUGGEST_MIN_ESCAPED) {
+        notes.push("Almost every pixel reached the " + cap + " iterations. Try <b>x2</b> and reload.");
+        showSuggestion(notes);
+        return;
+    }
+
+    // The count below which this share of the escaped pixels lie.
+    const percentile = function(share) {
+        const target = share * escaped;
+        let seen = 0;
+        for (let count = 0; count < cap; count++) {
+            seen += histogram[count];
+            if (seen >= target) {
+                return count;
+            }
+        }
+        return cap - 1;
+    };
+    const low = percentile(SUGGEST_LOW);
+    const high = Math.max(percentile(SUGGEST_HIGH), low + 1);
+
+    // low goes to BASE_INDEX and high to INSIDE_INDEX - 1, which fixes the floor, then amp. A floor cannot be below 0: then
+    // high alone sets amp, and low lands lower in the base colour.
+    const usable = INSIDE_INDEX - 1 - BASE_INDEX;
+    let floor = Math.round(low - BASE_INDEX * (high - low) / usable);
+    let amp;
+    if (floor >= 0) {
+        amp = usable * (cap - floor) / (PALETTE_INDEXES * (high - low));
+    } else {
+        floor = 0;
+        amp = (INSIDE_INDEX - 1) * cap / (PALETTE_INDEXES * high);
+    }
+
+    // The amp input takes steps of 0.1, and has a maximum.
+    amp = Math.min(Math.max(Math.round(amp * 10) / 10, 0.1), Number(_amplifyInput.max));
+    _shiftInput.value = "0";
+    _floorInput.value = String(floor);
+    _amplifyInput.value = String(amp);
+    readPaletteInputs();
+    paletteChanged();
+    notes.unshift("Colours fitted to the counts " + low + " to " + high + " of the " + escaped.toLocaleString() +
+        " pixels that escaped: shift 0, floor " + floor + ", amp " + amp + ".");
+
+    // Whether the cap fits. A few counts just under it mean points were still escaping when the count stopped.
+    const nearCap = histogram.subarray(Math.ceil(0.9 * cap), cap).reduce((sum, n) => sum + n, 0);
+    if (atCap > 0 && nearCap > 0.02 * escaped) {
+        notes.push("Many counts pile up just under the " + cap + " iterations, so it is probably too low. Try <b>x2</b>" +
+            " (" + Math.min(2 * cap, Number(_iterationsInput.max)) + ") and reload.");
+    } else if (highest < 0.5 * cap) {
+        const lower = Math.max(Math.ceil(highest * 1.5 / 100) * 100, Number(_iterationsInput.min));
+        notes.push("The highest count is " + highest + ", so the " + cap + " iterations are more than needed. About " +
+            lower + " would render faster.");
+    } else {
+        notes.push("The " + cap + " iterations look adequate for this view. This is a guess from the counts alone.");
+    }
+
+    showSuggestion(notes);
+}
+
+function showSuggestion(notes) {
+    _suggestion.innerHTML = notes.join(" ");
+    _suggestion.hidden = false;
 }
 
 function saveBlob(blob, filename) {
@@ -617,15 +844,18 @@ function saveBlob(blob, filename) {
     URL.revokeObjectURL(link.href);
 }
 
-// e.g. "-shift-20-amp1.5"; pages without the shift or amp input have no suffix.
-function paletteSuffix(shift, amplify) {
-    return (shift !== null ? "-shift" + shift : "") + (amplify !== null ? "-amp" + amplify : "");
+// e.g. "-it2000-floor300-shift-20-amp1.5"; pages without the iterations, floor, shift or amp input have no suffix.
+function paletteSuffix(iterations, floor, shift, amplify) {
+    return (iterations !== null ? "-it" + iterations : "") +
+        (floor !== null ? "-floor" + floor : "") +
+        (shift !== null ? "-shift" + shift : "") +
+        (amplify !== null ? "-amp" + amplify : "");
 }
 
 // The version of the saved state's format, to be raised when it changes incompatibly.
 const STATE_VERSION = 1;
 
-// Saves the view and palette of the image on screen as <name>-<viewId>[-shift<n>][-amp<n>].json.
+// Saves the view and palette of the image on screen as <name>-<viewId>[-it<n>][-floor<n>][-shift<n>][-amp<n>].json.
 // Every value is a string, as received from the server, so no precision is lost however long the number.
 function saveState() {
     if (_view === null) {
@@ -641,6 +871,10 @@ function saveState() {
         colour: _colour,
         shift: _shift,
         amplify: _amplify,
+        // The cap the image on screen was rendered with. Files saved before it existed load as the default.
+        iterations: _paletteIterations,
+        // Files saved before it existed load as 0.
+        floor: _floor,
         // For reference only: a load renders at the current canvas size (see CONSTRAINTS.md).
         width: String(_scene.width),
         height: String(_scene.height),
@@ -648,7 +882,7 @@ function saveState() {
         saved: new Date().toISOString()
     };
     const blob = new Blob([JSON.stringify(state, null, 2) + "\n"], { type: "application/json" });
-    saveBlob(blob, _name + "-" + _view.id + paletteSuffix(_shift, _amplify) + ".json");
+    saveBlob(blob, _name + "-" + _view.id + paletteSuffix(_paletteIterations, _floor, _shift, _amplify) + ".json");
 }
 
 function chooseStateFile() {
@@ -709,7 +943,9 @@ function loadState(state) {
 
     const numbers = [
         [_shiftInput, stateField(state, "shift")],
-        [_amplifyInput, stateField(state, "amplify")]
+        [_amplifyInput, stateField(state, "amplify")],
+        [_iterationsInput, state.iterations === undefined ? _iterationsInput.defaultValue : stateField(state, "iterations")],
+        [_floorInput, state.floor === undefined ? _floorInput.defaultValue : stateField(state, "floor")]
     ];
 
     // The inputs' own min, max and step decide, as when typing. On failure they get their values back.
@@ -729,6 +965,7 @@ function loadState(state) {
     }
 
     readPaletteInputs();
+    readIterationsInput();
     generate({ action: "view", re: re, im: im, zoom: zoom });
 }
 
@@ -781,8 +1018,16 @@ async function exportImage() {
         timer: setInterval(showExportProgress, 500)
     };
     // All captured now, so moving, zooming or changing the colours on screen changes neither the export nor its name.
-    const params = { width: width, height: height, ...viewParams("view"), ...paletteParams(), ...modeParam() };
-    const suffix = paletteSuffix(_shift, _amplify);
+    // The cap comes from the input, not the image on screen: the export is rendered afresh.
+    const params = {
+        width: width,
+        height: height,
+        ...viewParams("view"),
+        ...paletteParams(),
+        ...iterationsParam(),
+        ...modeParam()
+    };
+    const suffix = paletteSuffix(_iterations, _floor, _shift, _amplify);
 
     _exportJob = job;
     setNavigation();
@@ -814,7 +1059,7 @@ async function exportImage() {
             throw new Error("the image is incomplete");
         }
 
-        // e.g. mandelbrot-<viewId>-1920x1080-shift-20-amp1.5.png
+        // e.g. mandelbrot-<viewId>-1920x1080-it2000-floor300-shift-20-amp1.5.png
         const filename = _name + "-" + response.headers.get("View-Id") + "-" + width + "x" + height +
             suffix + ".png";
         saveBlob(new Blob(parts, { type: "image/png" }), filename);

@@ -4,7 +4,7 @@ package foj.fractal.engine;
  * z^2 + c, where c is the pixel's point and z starts from 0. The {@link MandelbrotMode#PRIMITIVE} mode.
  *
  * <p>Points of the Mandelbrot set keep z small forever; the others make z grow without limit. The number of steps z takes
- * to get further than {@link #MAX_VALUE} from 0 picks the colour, and points still within it after {@link #MAX_ITERATIONS}
+ * to get further than {@link #MAX_VALUE} from 0 picks the colour, and points still within it after {@link #maxIterations}
  * steps count as inside the set.
  *
  * <p>Complex multiplication multiplies out the brackets, like any two-term expressions, and then uses i*i = -1:
@@ -20,8 +20,11 @@ package foj.fractal.engine;
  */
 public class MandelbrotFractalRenderer extends FractalRenderer {
 
-    public MandelbrotFractalRenderer(final MandelbrotFractalContext context) {
-        super(context);
+    public MandelbrotFractalRenderer(
+            final MandelbrotFractalContext context,
+            final int maxIterations) {
+
+        super(context, maxIterations);
     }
 
     @Override
@@ -33,7 +36,7 @@ public class MandelbrotFractalRenderer extends FractalRenderer {
         double zIm = 0.0;
         double abs = 0.0;
         int it = 0;
-        for (; it < MAX_ITERATIONS && abs <= MAX_VALUE; it++) {
+        for (; it < maxIterations && abs <= MAX_VALUE; it++) {
             // z^2 = (zRe*zRe - zIm*zIm) + (2*zRe*zIm)i, as explained above. Both parts use the old zRe and zIm, so
             // they are kept apart until both are worked out.
             final double squaredRe = zRe * zRe - zIm * zIm;

@@ -68,7 +68,7 @@ Below each fractal's path:
 
 `pixels` and `image.png` render the starting view, or take `action` (`view`, `move`, `two-zoom-in`, `two-zoom-out`) with `re`, `im`, `zoom` (and `shiftX`, `shiftY` for `move`). The view rendered comes back in `View-*` headers. `View-Id` is a short SHA-256 of its coordinates, logged next to them, so a downloaded image can be traced back.
 
-Mandelbrot also takes `colour`, `shift` and `amplify` (`palette`, `image.png`) and `mode` (`pixels`, `image.png`), all optional; see `MandelbrotParams`. `mode` picks how complex numbers are represented (`MandelbrotMode`), so that representations can be compared on the same view.
+Mandelbrot also takes `colour`, `shift` and `amplify` (`palette`, `image.png`), `mode` (`pixels`, `image.png`) and `iterations` (`pixels`, `palette`, `image.png`, which must agree: the most steps a point gets, 1 to 65534, default 500) and `floor` (`palette`, `image.png`: the count at which the colours start, default 0), all optional; see `MandelbrotParams`. `mode` picks how complex numbers are represented (`MandelbrotMode`), so that representations can be compared on the same view. The colours are spread from `floor` to `iterations` (`FractalPalette`), so a count has a different colour at a different cap, and counts up to the floor get the first colour. `Perturbation` iterates one high-precision (`BigDecimal`) reference orbit, and every pixel as a small `double` offset from it (`MandelbrotPerturbationFractalRenderer`); the view itself is still `double`s.
 
 `/randomized/pixels` has no counts, and sends 3 bytes per pixel (red, green, blue) instead.
 
@@ -76,7 +76,8 @@ Bad parameters get a 400 with the reason as the body. Width and height are limit
 
 ### The Mandelbrot page
 
-- It keeps the iteration counts of the image on screen (`_counts`). Every change of the colour, shift or amp fetches a new palette and colours the image again, live, without rendering (`recolour`).
+- It keeps the iteration counts of the image on screen (`_counts`). Every change of the colour, shift, amp or floor fetches a new palette and colours the image again, live, without rendering (`recolour`).
+- `iterations` is read at each render, so changing it renders nothing ("x2" doubles it). "suggest" (`suggest` in `main.js`) sets shift 0 and a floor and amp that spread the image's counts over the palette's detailed part, and advises on the iterations from the counts alone.
 - The menu has titled sections (Mandelbrot, Colours, Image, File, a collapsed Advanced) with short always-visible hints. Under the colour inputs, a strip draws the current palette (`drawPaletteStrip`), from the page's opening onwards, so shift and amp can be seen sliding and squeezing it.
 - "save view" and "load view" write and read a JSON file holding the view on screen and its colours (`version`, `fractal`, `re`, `im`, `zoom`, `colour`, `shift`, `amplify`, plus `width`, `height`, `viewId` and `saved` for reference). Every value is a string, passed through unchanged, so precision is never lost in the browser. A load renders at the current canvas size. Raise `STATE_VERSION` in `main.js` when the format changes incompatibly.
 

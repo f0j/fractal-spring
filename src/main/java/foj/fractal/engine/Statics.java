@@ -15,8 +15,13 @@ public class Statics {
     public final static String DEFAULT_COLOUR = "#1d526d";
     public final static String SHIFT_NAME = "shift";
     public final static int DEFAULT_SHIFT = 0;
-    // A shift can move any iteration count from one end of the palette to the other, in either direction.
-    public final static int MAX_SHIFT = FractalRenderer.MAX_ITERATIONS;
+    public final static String ITERATIONS_NAME = "iterations";
+    public final static int DEFAULT_ITERATIONS = FractalRenderer.MAX_ITERATIONS;
+    public final static int MIN_ITERATIONS = 1;
+    // The most the format can hold: counts are unsigned 16 bit, and 65535 means "not rendered" in main.js.
+    public final static int MAX_ITERATIONS_INPUT = 65534;
+    public final static String FLOOR_NAME = "floor";
+    public final static int DEFAULT_FLOOR = 0;
     public final static String AMPLIFY_NAME = "amplify";
     public final static double DEFAULT_AMPLIFY = 1.0;
     // An amplify of MAX_AMPLIFY moves any shifted iteration count of 1 or more to the top of the palette.
